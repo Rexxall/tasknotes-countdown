@@ -19,6 +19,8 @@ export interface Settings {
 	bufferDays: number;
 	waitingMarker: string;
 	statusBar: boolean;
+	/** The big countdown number in a high-contrast serif italic. */
+	serifNumbers: boolean;
 }
 
 type SettingKey = keyof Settings;
@@ -27,7 +29,7 @@ type SettingKey = keyof Settings;
 const EXAMPLE_TAGS = ['exam', 'application'].join(', ');
 const DEFAULT_WAITING = ['waiting'].join('');
 
-export const DEFAULT_SETTINGS: Settings = { tags: '', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: DEFAULT_WAITING, statusBar: true };
+export const DEFAULT_SETTINGS: Settings = { tags: '', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: DEFAULT_WAITING, statusBar: true, serifNumbers: true };
 
 export const BLOCK = 'tasknotes-countdown';
 
@@ -71,6 +73,7 @@ export default class TaskNotesCountdown extends Plugin {
 		});
 		this.addSettingTab(new CountdownSettingTab(this.app, this));
 		this.applyStatusBar();
+		this.applySerifNumbers();
 
 		this.app.workspace.onLayoutReady(() => {
 			const found = access(this.app);
@@ -92,6 +95,7 @@ export default class TaskNotesCountdown extends Plugin {
 
 	onunload(): void {
 		this.disconnect();
+		document.body.removeClass('tcd-serif-numbers');
 	}
 
 	strings(): Strings {
@@ -175,6 +179,10 @@ export default class TaskNotesCountdown extends Plugin {
 	upcoming(now: Date, tags = parseTagList(this.settings.tags)): Arranged {
 		const items = sidebarItems(this.index, { now, urgentDays: this.settings.urgentDays, completed: this.completed(), tags });
 		return arrange(items, this.index, this.planOptions(now));
+	}
+
+	private applySerifNumbers(): void {
+		document.body.toggleClass('tcd-serif-numbers', this.settings.serifNumbers);
 	}
 
 	private applyStatusBar(): void {
@@ -266,6 +274,7 @@ export default class TaskNotesCountdown extends Plugin {
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 		this.applyStatusBar();
+		this.applySerifNumbers();
 		this.redraw();
 	}
 }
@@ -328,6 +337,7 @@ class CountdownSettingTab extends PluginSettingTab {
 					{ name: s.t('setLimit'), control: { type: 'number', key: 'limit', min: 1, max: 20, step: 1, validate: v => (validWhole(v, 1, 20) ? undefined : s.t('wholeNumber')) } },
 					{ name: s.t('setUrgent'), desc: s.t('setUrgentDesc'), control: { type: 'number', key: 'urgentDays', min: 0, max: 60, step: 1, validate: v => (validWhole(v, 0, 60) ? undefined : s.t('wholeNumber')) } },
 					{ name: s.t('setStatusBar'), control: { type: 'toggle', key: 'statusBar' } },
+					{ name: s.t('setSerif'), control: { type: 'toggle', key: 'serifNumbers' } },
 				],
 			},
 			{
@@ -350,7 +360,7 @@ class CountdownSettingTab extends PluginSettingTab {
 		const st = this.plugin.settings;
 		const k = key as SettingKey;
 		if (k === 'tags' || k === 'waitingMarker') st[k] = typeof value === 'string' ? value : '';
-		else if (k === 'statusBar') st.statusBar = value === true;
+		else if (k === 'statusBar' || k === 'serifNumbers') st[k] = value === true;
 		else if (typeof value === 'number' && Number.isFinite(value)) st[k] = value;
 		await this.plugin.saveSettings();
 	}
@@ -377,6 +387,10 @@ class CountdownSettingTab extends PluginSettingTab {
 		}));
 		new Setting(containerEl).setName(s.t('setStatusBar')).addToggle(t => t.setValue(st.statusBar).onChange(v => {
 			st.statusBar = v;
+			save();
+		}));
+		new Setting(containerEl).setName(s.t('setSerif')).addToggle(t => t.setValue(st.serifNumbers).onChange(v => {
+			st.serifNumbers = v;
 			save();
 		}));
 		new Setting(containerEl).setName(s.t('settingsPlan')).setHeading();

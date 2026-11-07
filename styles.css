@@ -513,6 +513,9 @@
 .tcd .tcd-hero-count { display: flex; align-items: baseline; gap: 6px; margin-top: var(--ap-s2); }
 .tcd .tcd-hero-value { font: 600 48px/52px var(--ap-font-round); letter-spacing: -0.02em; color: var(--ap-label); }
 .tcd .tcd-hero-value.is-word { font-size: 34px; line-height: 40px; }
+/* Signature, one touch: only the big number, in a high-contrast serif italic (Didot on Apple, Georgia elsewhere). */
+.tcd-serif-numbers .tcd .tcd-hero-value:not(.is-word) { font-family: Didot, "Bodoni 72", "Bodoni MT", Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; font-size: 54px; line-height: 52px; letter-spacing: -0.03em; padding-bottom: 8px; }
+/* Georgia (Windows, Android) only has old-style figures: 3, 5, 7 and 9 drop below the line, so the date keeps 8px clear. */
 .tcd .tcd-hero-unit { font: var(--ap-callout); color: var(--ap-label-2); }
 .tcd .tcd-hero-date { font: var(--ap-subhead); color: var(--ap-label-2); }
 /* Colour lives in the number only; the card keeps its plain edge. */

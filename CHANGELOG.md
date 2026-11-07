@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The big countdown number is set in a high-contrast serif italic (Didot, falling back to Georgia). Turn it off with *Serif numbers* in settings.
+
 ## 0.3.2
 
 - Release files are now built by GitHub Actions with a signed build provenance attestation.
