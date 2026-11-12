@@ -31,7 +31,7 @@ export function renderHero(parent: HTMLElement, item: CountdownItem, o: RenderOp
 	main.createDiv({ cls: 'tcd-hero-title', text: item.title });
 	const count = main.createDiv({ cls: 'tcd-hero-count' });
 	const { value, unit } = s.hero(item.countdown);
-	count.createSpan({ cls: ['tcd-hero-value', 'ap-num', /^\d+$/.test(value) ? '' : 'is-word'].filter(Boolean), text: value });
+	count.createSpan({ cls: ['tcd-hero-value', 'ap-num', /^\d+$/.test(value) ? 'ap-sig-num' : 'is-word'], text: value });
 	if (unit) count.createSpan({ cls: 'tcd-hero-unit', text: unit });
 	main.createDiv({ cls: 'tcd-hero-date', text: `${s.t('due')} ${s.date(item.due.at, item.due.hasTime, o.now)}` });
 	if (typeof item.elapsed === 'number') {

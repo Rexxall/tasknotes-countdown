@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The big countdown number is set in a high-contrast serif italic (Didot, falling back to Georgia). Turn it off with *Serif numbers* in settings.
+- **Look** in settings: *Standard* or *Journal*. Journal sets the panel on paper with a serif title, small-caps section labels with two short red strokes and a figure number; buttons and bars keep your theme's accent colour.
 
 ## 0.3.2
 

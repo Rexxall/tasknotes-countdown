@@ -55,6 +55,7 @@ export class CountdownBasesView extends BasesView {
 		const now = new Date();
 		this.stamp = stampOf(now);
 		const strings = this.plugin.strings();
+		this.plugin.applyLook(this.root);
 		const dateProp = this.prop('dateProperty', DEFAULT_DATE);
 		const statusProp = this.prop('statusProperty', DEFAULT_STATUS);
 		const urgent = numberOr(this.config.get('urgentDays'), DEFAULT_URGENT);

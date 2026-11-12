@@ -21,6 +21,8 @@ export interface Settings {
 	statusBar: boolean;
 	/** The big countdown number in a high-contrast serif italic. */
 	serifNumbers: boolean;
+	/** Look of the panels: the standard one, or the journal look (paper, serif title, figure number). */
+	look: 'standard' | 'journal';
 }
 
 type SettingKey = keyof Settings;
@@ -29,7 +31,7 @@ type SettingKey = keyof Settings;
 const EXAMPLE_TAGS = ['exam', 'application'].join(', ');
 const DEFAULT_WAITING = ['waiting'].join('');
 
-export const DEFAULT_SETTINGS: Settings = { tags: '', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: DEFAULT_WAITING, statusBar: true, serifNumbers: true };
+export const DEFAULT_SETTINGS: Settings = { tags: '', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: DEFAULT_WAITING, statusBar: true, serifNumbers: true, look: 'standard' };
 
 export const BLOCK = 'tasknotes-countdown';
 
@@ -73,7 +75,6 @@ export default class TaskNotesCountdown extends Plugin {
 		});
 		this.addSettingTab(new CountdownSettingTab(this.app, this));
 		this.applyStatusBar();
-		this.applySerifNumbers();
 
 		this.app.workspace.onLayoutReady(() => {
 			const found = access(this.app);
@@ -95,7 +96,6 @@ export default class TaskNotesCountdown extends Plugin {
 
 	onunload(): void {
 		this.disconnect();
-		document.body.removeClass('tcd-serif-numbers');
 	}
 
 	strings(): Strings {
@@ -181,8 +181,10 @@ export default class TaskNotesCountdown extends Plugin {
 		return arrange(items, this.index, this.planOptions(now));
 	}
 
-	private applySerifNumbers(): void {
-		document.body.toggleClass('tcd-serif-numbers', this.settings.serifNumbers);
+	/** Signature layer: serif numbers and the optional journal look, as classes on a panel's root. */
+	applyLook(el: HTMLElement): void {
+		el.toggleClass('ap-signed', this.settings.serifNumbers);
+		el.toggleClass('ap-look-journal', this.settings.look === 'journal');
 	}
 
 	private applyStatusBar(): void {
@@ -269,12 +271,12 @@ export default class TaskNotesCountdown extends Plugin {
 	async loadSettings(): Promise<void> {
 		const raw = (await this.loadData()) as Partial<Settings> | null;
 		this.settings = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
+		if (this.settings.look !== 'journal') this.settings.look = 'standard';
 	}
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 		this.applyStatusBar();
-		this.applySerifNumbers();
 		this.redraw();
 	}
 }
@@ -300,6 +302,7 @@ class CountdownBlock extends MarkdownRenderChild {
 		const el = this.containerEl;
 		el.empty();
 		el.addClass('ap', 'tcd', 'tcd-block');
+		this.plugin.applyLook(el);
 		const strings = this.plugin.strings();
 		if (!this.plugin.index.loaded) {
 			const found = access(this.plugin.app);
@@ -337,7 +340,8 @@ class CountdownSettingTab extends PluginSettingTab {
 					{ name: s.t('setLimit'), control: { type: 'number', key: 'limit', min: 1, max: 20, step: 1, validate: v => (validWhole(v, 1, 20) ? undefined : s.t('wholeNumber')) } },
 					{ name: s.t('setUrgent'), desc: s.t('setUrgentDesc'), control: { type: 'number', key: 'urgentDays', min: 0, max: 60, step: 1, validate: v => (validWhole(v, 0, 60) ? undefined : s.t('wholeNumber')) } },
 					{ name: s.t('setStatusBar'), control: { type: 'toggle', key: 'statusBar' } },
-					{ name: s.t('setSerif'), control: { type: 'toggle', key: 'serifNumbers' } },
+					{ name: s.t('setSerif'), aliases: ['font', 'Didot'], control: { type: 'toggle', key: 'serifNumbers' } },
+					{ name: s.t('setLook'), aliases: ['appearance', 'journal'], control: { type: 'dropdown', key: 'look', options: { standard: s.t('lookStandard'), journal: s.t('lookJournal') } } },
 				],
 			},
 			{
@@ -361,6 +365,7 @@ class CountdownSettingTab extends PluginSettingTab {
 		const k = key as SettingKey;
 		if (k === 'tags' || k === 'waitingMarker') st[k] = typeof value === 'string' ? value : '';
 		else if (k === 'statusBar' || k === 'serifNumbers') st[k] = value === true;
+		else if (k === 'look') st.look = value === 'journal' ? 'journal' : 'standard';
 		else if (typeof value === 'number' && Number.isFinite(value)) st[k] = value;
 		await this.plugin.saveSettings();
 	}
@@ -391,6 +396,10 @@ class CountdownSettingTab extends PluginSettingTab {
 		}));
 		new Setting(containerEl).setName(s.t('setSerif')).addToggle(t => t.setValue(st.serifNumbers).onChange(v => {
 			st.serifNumbers = v;
+			save();
+		}));
+		new Setting(containerEl).setName(s.t('setLook')).addDropdown(d => d.addOptions({ standard: s.t('lookStandard'), journal: s.t('lookJournal') }).setValue(st.look).onChange(v => {
+			st.look = v === 'journal' ? 'journal' : 'standard';
 			save();
 		}));
 		new Setting(containerEl).setName(s.t('settingsPlan')).setHeading();
