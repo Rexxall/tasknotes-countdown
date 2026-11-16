@@ -4,21 +4,21 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/hero-narrow-dark.svg">
   <source media="(max-width: 600px)" srcset="assets/readme/hero-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" width="100%" alt="TaskNotes Countdown: days left is the easy part; can you still make it? A deadline five days away shows 75% of the time gone, tight at 1.5 hours a day, one step that should already have started and one waiting on an advisor.">
+  <img src="assets/readme/hero-light.svg" width="100%" alt="TaskNotes Countdown: days left is the easy part; can you still make it? A deadline five days away shows 75% of the time gone, tight at 1.5 hours a day, one step that should already have started and one waiting on the landlord.">
 </picture>
 
-<p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>Install from Obsidian</b></a></p>
+<p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/tasknotes-countdown/">See how it works</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.gif">
-  <img src="assets/readme/demo-light.gif" width="100%" alt="A Countdown base in Obsidian. The camera moves in on the nearest deadline: 75% of the time gone, Tight at 1.5 hours a day, Translate transcript should already have started, the recommendation letter has been waiting 6 days. The share button turns it into an image card, then the hourglass in the ribbon opens the same plan in the sidebar.">
+  <img src="assets/readme/demo-light.gif" width="100%" alt="A Countdown base in Obsidian. The camera moves in on the nearest deadline: 75% of the time gone, Tight at 1.5 hours a day, Pack the kitchen should already have started, the move-out check date has been waiting 6 days. The share button turns it into an image card, then the hourglass in the ribbon opens the same plan in the sidebar.">
 </picture>
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/cards-narrow-dark.svg">
   <source media="(max-width: 600px)" srcset="assets/readme/cards-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-dark.svg">
-  <img src="assets/readme/cards-light.svg" width="100%" alt="The pace it needs: 5 steps left, tight at 1.5 hours a day. When to start: Translate transcript, start overdue. Who to chase: Recommendation letter, waiting 6 days.">
+  <img src="assets/readme/cards-light.svg" width="100%" alt="The pace it needs: 5 steps left, tight at 1.5 hours a day. When to start: Pack the kitchen, start overdue. Who to chase: Move-out check date, waiting 6 days.">
 </picture>
 
 ## Start in three steps
@@ -41,13 +41,13 @@
 
 - **Work left and the pace it needs.** Under the nearest deadline: steps left, hours left and how much a day that means. It turns orange (*Tight*) when the pace is more than the hours you said you can give.
 - **When each step must start.** Every open subtask gets a latest start day: its due date, minus a buffer, minus the days its remaining work needs. Steps that should start today, or should already have started, are marked.
-- **Waiting on others.** Steps marked as waiting (a context, tag or status; `waiting` by default), such as a recommendation letter, get their own list with how many days you have been waiting, so you know whom to chase.
+- **Waiting on others.** Steps marked as waiting (a context, tag or status; `waiting` by default), such as a reply from the landlord, get their own list with how many days you have been waiting, so you know whom to chase.
 - **How much time is gone.** A thin bar from the start (the scheduled date, or the day the task was created) to the deadline: *71% of the time gone*.
 - **Finished early.** Deadlines you closed in the last three days stay in the sidebar for a moment: *3 days early*, *On the day*, or *2 days late*.
 - **Share as an image.** The share button on the nearest deadline (or the command *Share next deadline as image*) draws a 3:4 card in your theme's colours and copies it, ready for a chat or a post. Where the clipboard takes no images, as on phones, it is saved as an attachment instead.
 - **Visible without opening anything.** The next deadline sits in the status bar. Put a `tasknotes-countdown` block in your daily note template and every daily note shows the nearest few.
 - **Countdown view for Bases.** In any `.base`, switch the view to *Countdown*. The nearest deadline is large with its plan; subtasks fold into their deadline; the rest is grouped into Overdue, Waiting on others, Today, Next 7 days, Next 30 days and Later. A base's own *Group by* is kept.
-- **Next deadlines in the sidebar.** Open it from the hourglass in the ribbon or the command *Open next deadlines*. Limit it to tags such as `exam` and `application`; subtasks come along with their deadline.
+- **Next deadlines in the sidebar.** Open it from the hourglass in the ribbon or the command *Open next deadlines*. Limit it to tags such as `exam` and `deadline`; subtasks come along with their deadline.
 - **Read-only, and nothing to lose.** The plugin never changes a task and stores nothing of its own beyond settings. Clicking opens the task note.
 - **Follows TaskNotes.** Completed statuses, the default status, the archive tag, the task tag or property, and renamed fields come from your TaskNotes settings.
 - **Light at startup.** Nothing is read while Obsidian starts. Tasks are read once after TaskNotes reports its cache is ready, then once per change, and every view draws from that one read.
@@ -68,7 +68,7 @@
 ````markdown
 ```tasknotes-countdown
 limit: 3
-tags: exam, application
+tags: exam, deadline
 ```
 ````
 

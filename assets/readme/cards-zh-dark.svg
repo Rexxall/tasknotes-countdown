@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="190" viewBox="0 0 1200 190" role="img" aria-labelledby="t d">
 <title id="t">TaskNotes Countdown 能看到什么</title>
-<desc id="d">每天要多少：还剩 5 步，每天 1.5 小时，很紧。哪天开始：翻译成绩单，该开始了。该催谁：导师推荐信，已等 6 天。</desc>
+<desc id="d">每天要多少：还剩 5 步，每天 1.5 小时，很紧。哪天开始：打包厨房，该开始了。该催谁：退房检查日期，已等 6 天。</desc>
 <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif">
 <rect x="24" y="16" width="368" height="158" rx="22" fill="#15141B" stroke="#2C2A36"/>
 <text x="52" y="58" font-size="25" font-weight="700" fill="#EEECF5">每天要多少</text>
 <text x="52" y="104" font-size="22.0" fill="#9C98AF">还剩 5 步</text><rect x="52" y="122.0" width="52.0" height="30.0" rx="15.0" fill="#3A2A16"/><text x="78.0" y="143.0" font-size="18.0" font-weight="600" text-anchor="middle" fill="#F0A046">很紧</text><text x="116.0" y="144.0" font-size="22.0" fill="#EEECF5">每天 1.5 小时</text>
 <rect x="416" y="16" width="368" height="158" rx="22" fill="#15141B" stroke="#2C2A36"/>
 <text x="444" y="58" font-size="25" font-weight="700" fill="#EEECF5">哪天开始</text>
-<circle cx="450.0" cy="97.0" r="6.0" fill="#F07C80"/><text x="466.0" y="104" font-size="22.0" fill="#EEECF5">翻译成绩单</text><text x="444" y="144.0" font-size="22.0" font-weight="600" fill="#F07C80">该开始了</text>
+<circle cx="450.0" cy="97.0" r="6.0" fill="#F07C80"/><text x="466.0" y="104" font-size="22.0" fill="#EEECF5">打包厨房</text><text x="444" y="144.0" font-size="22.0" font-weight="600" fill="#F07C80">该开始了</text>
 <rect x="808" y="16" width="368" height="158" rx="22" fill="#15141B" stroke="#2C2A36"/>
 <text x="836" y="58" font-size="25" font-weight="700" fill="#EEECF5">该催谁</text>
-<circle cx="842.0" cy="97.0" r="5.5" fill="none" stroke="#A48BFF" stroke-width="2.4"/><text x="858.0" y="104" font-size="22.0" fill="#EEECF5">导师推荐信</text><text x="836" y="144.0" font-size="22.0" fill="#9C98AF">已等 6 天</text>
+<circle cx="842.0" cy="97.0" r="5.5" fill="none" stroke="#A48BFF" stroke-width="2.4"/><text x="858.0" y="104" font-size="22.0" fill="#EEECF5">退房检查日期</text><text x="836" y="144.0" font-size="22.0" fill="#9C98AF">已等 6 天</text>
 </g></svg>

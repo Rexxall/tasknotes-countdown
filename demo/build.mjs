@@ -36,54 +36,54 @@ const day = n => {
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-// Made-up tasks: one application with its steps, exams, a few ordinary ones, in English, Chinese and Japanese.
+// Made-up tasks: one move with its steps, exams, a few ordinary ones, in English, Chinese and Japanese.
 const at = (n, hm) => `${day(n)}T${hm}:00`;
-const APP = 'Graduate application - Tokyo';
+const APP = 'Move to Osaka';
 const tasks = [
-	{ title: APP, due: `${day(5)}T17:00`, scheduled: day(-14), tags: ['application'], priority: 'high' },
-	{ title: 'Personal statement final draft', due: day(2), project: APP, status: 'in-progress', timeEstimate: 360, entries: [[at(-2, '09:00'), at(-2, '11:00')]] },
-	{ title: 'Translate transcript', due: day(2), project: APP, timeEstimate: 180 },
-	{ title: 'Recommendation letter from advisor', due: day(3), project: APP, contexts: ['waiting'], modified: day(-6) },
-	{ title: 'Pay application fee', due: day(4), project: APP, timeEstimate: 15 },
-	{ title: 'Upload documents to the portal', due: day(5), project: APP, timeEstimate: 60 },
-	{ title: 'Order official transcript', due: day(1), project: APP, status: 'done', completed: day(-3) },
-	{ title: 'IELTS mock test', due: day(2), tags: ['exam'], status: 'done', completed: day(-1) },
+	{ title: APP, due: `${day(5)}T17:00`, scheduled: day(-14), tags: ['deadline'], priority: 'high' },
+	{ title: 'Sort and pack the bookshelf', due: day(2), project: APP, status: 'in-progress', timeEstimate: 360, entries: [[at(-2, '09:00'), at(-2, '11:00')]] },
+	{ title: 'Pack the kitchen', due: day(2), project: APP, timeEstimate: 180 },
+	{ title: 'Move-out check date', due: day(3), project: APP, contexts: ['waiting'], modified: day(-6) },
+	{ title: 'Pay the movers deposit', due: day(4), project: APP, timeEstimate: 15 },
+	{ title: 'Change address online', due: day(5), project: APP, timeEstimate: 60 },
+	{ title: 'Order moving boxes', due: day(1), project: APP, status: 'done', completed: day(-3) },
+	{ title: 'JLPT N2 mock test', due: day(2), tags: ['exam'], status: 'done', completed: day(-1) },
 	{ title: 'Buy printer ink', due: day(6), tags: [], priority: 'low' },
-	{ title: 'Scholarship essay', due: day(8), tags: ['application'], timeEstimate: 300 },
-	{ title: 'Mock exam - statistics', due: day(9), tags: ['exam'] },
-	{ title: 'TOEFL iBT', due: day(12), tags: ['exam'], timeEstimate: 900, entries: [[at(-5, '19:00'), at(-5, '21:00')], [at(-3, '19:00'), at(-3, '22:00')]] },
-	{ title: '提交研究计划书', due: day(16), tags: ['application'], timeEstimate: 600 },
-	{ title: 'Score report sent to university', due: day(20), tags: ['application'], contexts: ['waiting'], modified: day(-10) },
-	{ title: '日本語能力試験 N1', due: day(30), tags: ['exam'] },
-	{ title: 'Portfolio review with advisor', due: day(45), tags: ['application'] },
-	{ title: 'Visa documents ready', due: day(70), tags: ['application'] },
-	{ title: 'Send transcript request to old school', due: day(-2), tags: ['application'], priority: 'high' },
-	{ title: 'Transcript translation check', due: day(-1), tags: ['application'], status: 'done', completed: day(-1) },
+	{ title: 'Book fair zine draft', due: day(8), tags: ['deadline'], timeEstimate: 300 },
+	{ title: 'Mock exam - kanji', due: day(9), tags: ['exam'] },
+	{ title: 'JLPT N2', due: day(12), tags: ['exam'], timeEstimate: 900, entries: [[at(-5, '19:00'), at(-5, '21:00')], [at(-3, '19:00'), at(-3, '22:00')]] },
+	{ title: '读书会分享稿', due: day(16), tags: ['deadline'], timeEstimate: 600 },
+	{ title: 'Internet line installation date', due: day(20), tags: ['deadline'], contexts: ['waiting'], modified: day(-10) },
+	{ title: '漢字検定 3級', due: day(30), tags: ['exam'] },
+	{ title: 'Zine club portfolio review', due: day(45), tags: ['deadline'] },
+	{ title: 'Renew passport', due: day(70), tags: ['deadline'] },
+	{ title: 'Cancel the old gas contract', due: day(-2), tags: ['deadline'], priority: 'high' },
+	{ title: 'Transfer the electricity contract', due: day(-1), tags: ['deadline'], status: 'done', completed: day(-1) },
 	{ title: 'Old practice test', due: day(-20), tags: ['exam', 'archived'] },
-	{ title: 'Read methods paper', tags: [] },
+	{ title: 'Read a book on bookbinding', tags: [] },
 ];
 // Chinese titles for DEMO_LANG=zh, so a Chinese interface shows Chinese tasks.
 const ZH = {
-	'Graduate application - Tokyo': '研究生申请 - 东京',
-	'Personal statement final draft': '个人陈述定稿',
-	'Translate transcript': '翻译成绩单',
-	'Recommendation letter from advisor': '导师推荐信',
-	'Pay application fee': '缴纳报名费',
-	'Upload documents to the portal': '上传材料到网申系统',
-	'Order official transcript': '申请正式成绩单',
-	'IELTS mock test': '雅思模考',
+	'Move to Osaka': '搬家去大阪',
+	'Sort and pack the bookshelf': '整理打包书架',
+	'Pack the kitchen': '打包厨房',
+	'Move-out check date': '退房检查日期',
+	'Pay the movers deposit': '付搬家公司定金',
+	'Change address online': '网上改地址',
+	'Order moving boxes': '订搬家纸箱',
+	'JLPT N2 mock test': 'N2 模考',
 	'Buy printer ink': '买打印机墨盒',
-	'Scholarship essay': '奖学金申请文书',
-	'Mock exam - statistics': '统计学模拟考',
-	'TOEFL iBT': '托福考试',
-	'Score report sent to university': '成绩单寄送到学校',
-	'日本語能力試験 N1': '日语能力考试 N1',
-	'Portfolio review with advisor': '和导师过作品集',
-	'Visa documents ready': '签证材料备齐',
-	'Send transcript request to old school': '向母校申请成绩单',
-	'Transcript translation check': '核对成绩单翻译',
+	'Book fair zine draft': '书展小志初稿',
+	'Mock exam - kanji': '汉字模拟考',
+	'JLPT N2': '日语能力考试 N2',
+	'Internet line installation date': '等网络开通日期',
+	'漢字検定 3級': '汉字检定 3 级',
+	'Zine club portfolio review': '小志社团作品点评',
+	'Renew passport': '护照续期',
+	'Cancel the old gas contract': '退掉旧房燃气',
+	'Transfer the electricity contract': '电费转到新家',
 	'Old practice test': '旧练习卷',
-	'Read methods paper': '读方法论文',
+	'Read a book on bookbinding': '读一本讲装订的书',
 };
 const tr = process.env.DEMO_LANG === 'zh' ? title => ZH[title] ?? title : title => title;
 const yamlList = (key, values) => (values.length ? [`${key}:`, ...values.map(v => `  - ${JSON.stringify(v)}`)] : []);
@@ -116,7 +116,7 @@ write('Home.md', `# TaskNotes Countdown demo
 Everything here is made up. Dates move with today each time the vault is reset.
 
 1. Open **TaskNotes/Views/Countdown.base**. The nearest deadline is large; the rest is grouped by how close it is.
-2. Open the sidebar card with the hourglass in the ribbon. It shows only tasks tagged \`exam\` or \`application\` (Settings → TaskNotes Countdown). The application shows its steps, the hours left and the pace a day; the recommendation letter sits under *Waiting on others*.\n3. Today's daily note (in \`Daily/\`) has a \`tasknotes-countdown\` block. The status bar shows the next deadline.
+2. Open the sidebar card with the hourglass in the ribbon. It shows only tasks tagged \`exam\` or \`deadline\` (Settings → TaskNotes Countdown). The move shows its steps, the hours left and the pace a day; the move-out check date sits under *Waiting on others*.\n3. Today's daily note (in \`Daily/\`) has a \`tasknotes-countdown\` block. The status bar shows the next deadline.
 4. Change a task's due date or mark it done in TaskNotes. Both views update on their own.
 `);
 
@@ -138,7 +138,7 @@ for (const f of ['main.js', 'manifest.json', 'styles.css']) {
 	cpSync(path.join(repo, 'demo/.cache/tasknotes', f), path.join(vault, cfg, 'plugins/tasknotes', f));
 	cpSync(path.join(repo, f), path.join(vault, cfg, 'plugins/tasknotes-countdown', f));
 }
-json(`${cfg}/plugins/tasknotes-countdown/data.json`, { tags: 'exam, application', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: 'waiting', statusBar: true });
+json(`${cfg}/plugins/tasknotes-countdown/data.json`, { tags: 'exam, deadline', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: 'waiting', statusBar: true });
 json(`${cfg}/workspace.json`, {
 	main: { id: 'm0', type: 'split', direction: 'vertical', children: [{ id: 'm1', type: 'tabs', children: [
 		{ id: 'm2', type: 'leaf', state: { type: 'markdown', state: { file: 'Home.md', mode: 'preview' } } }] }] },

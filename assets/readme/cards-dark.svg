@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="190" viewBox="0 0 1200 190" role="img" aria-labelledby="t d">
 <title id="t">What TaskNotes Countdown shows</title>
-<desc id="d">The pace it needs: 5 steps left, tight at 1.5 hours a day. When to start: Translate transcript, start overdue. Who to chase: Recommendation letter, waiting 6 days.</desc>
+<desc id="d">The pace it needs: 5 steps left, tight at 1.5 hours a day. When to start: Pack the kitchen, start overdue. Who to chase: Move-out check date, waiting 6 days.</desc>
 <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif">
 <rect x="24" y="16" width="368" height="158" rx="22" fill="#15141B" stroke="#2C2A36"/>
 <text x="52" y="58" font-size="25" font-weight="700" fill="#EEECF5">The pace it needs</text>
 <text x="52" y="104" font-size="22.0" fill="#9C98AF">5 steps left</text><rect x="52" y="122.0" width="62.0" height="30.0" rx="15.0" fill="#3A2A16"/><text x="83.0" y="143.0" font-size="18.0" font-weight="600" text-anchor="middle" fill="#F0A046">Tight</text><text x="126.0" y="144.0" font-size="22.0" fill="#EEECF5">1.5 h a day</text>
 <rect x="416" y="16" width="368" height="158" rx="22" fill="#15141B" stroke="#2C2A36"/>
 <text x="444" y="58" font-size="25" font-weight="700" fill="#EEECF5">When to start</text>
-<circle cx="450.0" cy="97.0" r="6.0" fill="#F07C80"/><text x="466.0" y="104" font-size="22.0" fill="#EEECF5">Translate transcript</text><text x="444" y="144.0" font-size="22.0" font-weight="600" fill="#F07C80">Start overdue</text>
+<circle cx="450.0" cy="97.0" r="6.0" fill="#F07C80"/><text x="466.0" y="104" font-size="22.0" fill="#EEECF5">Pack the kitchen</text><text x="444" y="144.0" font-size="22.0" font-weight="600" fill="#F07C80">Start overdue</text>
 <rect x="808" y="16" width="368" height="158" rx="22" fill="#15141B" stroke="#2C2A36"/>
 <text x="836" y="58" font-size="25" font-weight="700" fill="#EEECF5">Who to chase</text>
-<circle cx="842.0" cy="97.0" r="5.5" fill="none" stroke="#A48BFF" stroke-width="2.4"/><text x="858.0" y="104" font-size="22.0" fill="#EEECF5">Recommendation letter</text><text x="836" y="144.0" font-size="22.0" fill="#9C98AF">Waiting 6 days</text>
+<circle cx="842.0" cy="97.0" r="5.5" fill="none" stroke="#A48BFF" stroke-width="2.4"/><text x="858.0" y="104" font-size="22.0" fill="#EEECF5">Move-out check date</text><text x="836" y="144.0" font-size="22.0" fill="#9C98AF">Waiting 6 days</text>
 </g></svg>
