@@ -3,7 +3,7 @@
   <desc id="d">五天后截止的申请：时间已过 75%，每天要 1.5 小时，有一步该开始了，还有一步在等导师。</desc>
   <rect width="1200" height="400" rx="28" fill="#15141B"/>
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif">
-    <text x="64" y="112" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" letter-spacing="2" fill="#A48BFF">OBSIDIAN 插件 · 配合 TASKNOTES</text>
+    <text x="64" y="112" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" letter-spacing="0.5" fill="#A48BFF">OBSIDIAN 插件 · 配合 TASKNOTES</text>
     <text x="62" y="190" font-size="60" font-weight="700" letter-spacing="-1.5" fill="#EEECF5">TaskNotes Countdown</text>
     <text x="64" y="248" font-size="29" fill="#9C98AF">剩几天谁都会算，</text>
     <text x="64" y="288" font-size="29" fill="#EEECF5">难的是：还来得及吗？</text>

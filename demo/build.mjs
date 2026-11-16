@@ -1,5 +1,6 @@
 // Builds the demo vault from scratch: TaskNotes + this plugin, made-up tasks dated relative to today.
 //   node demo/build.mjs            (reset.sh calls this)
+//   DEMO_LANG=zh node demo/build.mjs  task titles in Chinese, for Chinese screenshots
 // DEMO_VAULT overrides the location. The script only ever deletes a folder it created itself (it carries .tnc-demo).
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -61,8 +62,34 @@ const tasks = [
 	{ title: 'Old practice test', due: day(-20), tags: ['exam', 'archived'] },
 	{ title: 'Read methods paper', tags: [] },
 ];
+// Chinese titles for DEMO_LANG=zh, so a Chinese interface shows Chinese tasks.
+const ZH = {
+	'Graduate application - Tokyo': '研究生申请 - 东京',
+	'Personal statement final draft': '个人陈述定稿',
+	'Translate transcript': '翻译成绩单',
+	'Recommendation letter from advisor': '导师推荐信',
+	'Pay application fee': '缴纳报名费',
+	'Upload documents to the portal': '上传材料到网申系统',
+	'Order official transcript': '申请正式成绩单',
+	'IELTS mock test': '雅思模考',
+	'Buy printer ink': '买打印机墨盒',
+	'Scholarship essay': '奖学金申请文书',
+	'Mock exam - statistics': '统计学模拟考',
+	'TOEFL iBT': '托福考试',
+	'Score report sent to university': '成绩单寄送到学校',
+	'日本語能力試験 N1': '日语能力考试 N1',
+	'Portfolio review with advisor': '和导师过作品集',
+	'Visa documents ready': '签证材料备齐',
+	'Send transcript request to old school': '向母校申请成绩单',
+	'Transcript translation check': '核对成绩单翻译',
+	'Old practice test': '旧练习卷',
+	'Read methods paper': '读方法论文',
+};
+const tr = process.env.DEMO_LANG === 'zh' ? title => ZH[title] ?? title : title => title;
 const yamlList = (key, values) => (values.length ? [`${key}:`, ...values.map(v => `  - ${JSON.stringify(v)}`)] : []);
 for (const t of tasks) {
+	t.title = tr(t.title);
+	if (t.project) t.project = tr(t.project);
 	const fm = ['---', `title: ${JSON.stringify(t.title)}`, `status: ${t.status ?? 'open'}`, `priority: ${t.priority ?? 'normal'}`];
 	if (t.due) fm.push(`due: ${t.due}`);
 	if (t.scheduled) fm.push(`scheduled: ${t.scheduled}`);

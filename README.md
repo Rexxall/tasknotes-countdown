@@ -1,6 +1,8 @@
 <p align="right"><a href="README_zh.md">中文</a></p>
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/hero-narrow-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/readme/hero-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
   <img src="assets/readme/hero-light.svg" width="100%" alt="TaskNotes Countdown: days left is the easy part; can you still make it? A deadline five days away shows 75% of the time gone, tight at 1.5 hours a day, one step that should already have started and one waiting on an advisor.">
 </picture>
@@ -13,15 +15,17 @@
 </picture>
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/cards-narrow-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/readme/cards-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-dark.svg">
-  <img src="assets/readme/cards-light.svg" width="100%" alt="The pace it needs: hours left, and how much a day. When to start: a latest start day for each step. Who to chase: waiting steps, and for how long.">
+  <img src="assets/readme/cards-light.svg" width="100%" alt="The pace it needs: 5 steps left, tight at 1.5 hours a day. When to start: Translate transcript, start overdue. Who to chase: Recommendation letter, waiting 6 days.">
 </picture>
 
 ## Start in three steps
 
 1. Install **TaskNotes Countdown** from *Settings → Community plugins → Browse* and enable it.
 2. Turn on the core **Bases** plugin and run **Create or open countdown base**.
-3. Give a deadline's steps a `projects` link to it and a time estimate in TaskNotes.
+3. In TaskNotes, make each step a subtask of its deadline task (its `projects` links there) and give it a time estimate.
 
 **Needs** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 and Obsidian 1.12.2+, desktop or mobile. **Costs** nothing: no account, no network, and it never changes a task.
 
@@ -75,12 +79,13 @@ Both lines are optional; without them the block uses the sidebar's tags and show
 <details>
 <summary><b>Settings</b></summary>
 
-| Setting | Default | |
+| Setting | Default | Notes |
 |---|---|---|
 | Only these tags | empty (every task) | Sidebar only. Comma-separated; nested tags match (`exam` matches `exam/toefl`). |
 | Tasks in the sidebar | 6 | |
 | Highlight within days | 3 | Closer deadlines turn orange. Bases views have their own option. |
 | Show the next deadline in the status bar | on | Click it to open the sidebar. |
+| Serif numbers | on | The big countdown number in a serif italic. |
 | Hours a day for deadlines | 3 | Used for the pace and the start days. |
 | Buffer days | 1 | Each step is planned to finish this many days early. |
 | Waiting marker | `waiting` | A context, tag or status that means you are waiting on someone. |
@@ -126,7 +131,8 @@ A demo vault with only TaskNotes and this plugin, and made-up tasks dated relati
 demo/reset.sh            # rebuild ~/Obsidian/TaskNotes-Countdown-Demo from scratch
 demo/open.sh --lang en   # open it in a separate Obsidian instance (en, zh or ja)
 demo/shots.sh docs/screenshots
-assets/readme/source/record.sh   # the README art and demo GIFs
+assets/readme/source/record.sh      # the README art and demo GIFs
+assets/readme/source/record.sh zh   # the Chinese demo GIFs
 ```
 
 `reset.sh` downloads TaskNotes 4.16.1 from its GitHub release on first run and only deletes a folder that carries its `.tnc-demo` marker.
@@ -141,4 +147,4 @@ Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 </details>
 
-MIT License
+[MIT License](LICENSE)

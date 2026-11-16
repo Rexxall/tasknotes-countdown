@@ -3,7 +3,7 @@
   <desc id="d">五天后截止的申请：时间已过 75%，每天要 1.5 小时，有一步该开始了，还有一步在等导师。</desc>
   <rect width="1200" height="400" rx="28" fill="#F7F6FB"/>
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif">
-    <text x="64" y="112" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" letter-spacing="2" fill="#7A5AF0">OBSIDIAN 插件 · 配合 TASKNOTES</text>
+    <text x="64" y="112" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" letter-spacing="0.5" fill="#6446D8">OBSIDIAN 插件 · 配合 TASKNOTES</text>
     <text x="62" y="190" font-size="60" font-weight="700" letter-spacing="-1.5" fill="#1D1B26">TaskNotes Countdown</text>
     <text x="64" y="248" font-size="29" fill="#6B6780">剩几天谁都会算，</text>
     <text x="64" y="288" font-size="29" fill="#1D1B26">难的是：还来得及吗？</text>
@@ -20,7 +20,7 @@
     <text x="768" y="210" font-size="15" fill="#6B6780">时间已过 75%</text>
     <path d="M768 228 H1112" stroke="#E4E1EE"/>
     <rect x="768" y="242" width="52" height="26" rx="13" fill="#FCEFDF"/>
-    <text x="794.0" y="260" font-size="15" font-weight="600" text-anchor="middle" fill="#B8640F">很紧</text>
+    <text x="794.0" y="260" font-size="15" font-weight="600" text-anchor="middle" fill="#9E540B">很紧</text>
     <text x="832" y="260" font-size="16" fill="#6B6780">还剩 5 步 · 每天 1.5 小时</text>
     <circle cx="774" cy="296" r="5" fill="#C93A40"/>
     <text x="788" y="302" font-size="17" fill="#1D1B26">翻译成绩单</text>
