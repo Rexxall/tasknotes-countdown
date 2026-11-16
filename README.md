@@ -27,7 +27,7 @@
 2. Turn on the core **Bases** plugin and run **Create or open countdown base**.
 3. In TaskNotes, make each step a subtask of its deadline task (its `projects` links there) and give it a time estimate.
 
-**Needs** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 and Obsidian 1.12.2+, desktop or mobile. **Costs** nothing: no account, no network, and it never changes a task.
+**Needs** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 and Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END -->+, desktop or mobile. **Costs** nothing: no account, no network, and it never changes a task.
 
 ## Everything else
 

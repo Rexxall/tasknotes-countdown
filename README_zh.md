@@ -27,7 +27,7 @@
 2. 打开核心插件 **Bases**，在命令面板运行“新建或打开倒计时视图”。
 3. 在 TaskNotes 里把每个步骤设为截止任务的子任务（`projects` 指向它），再填上预估用时。
 
-**需要：** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 和 Obsidian 1.12.2 或更新，电脑和手机都能用。**免费：** 不用注册，不联网，从不改动任务。
+**需要：** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 和 Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END --> 或更新，电脑和手机都能用。**免费：** 不用注册，不联网，从不改动任务。
 
 ## 其余内容
 
