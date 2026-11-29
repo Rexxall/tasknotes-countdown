@@ -1,24 +1,15 @@
 <p align="right"><a href="README_zh.md">中文</a></p>
 
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/hero-narrow-dark.svg">
-  <source media="(max-width: 600px)" srcset="assets/readme/hero-narrow-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" width="100%" alt="TaskNotes Countdown: days left is the easy part; can you still make it? A deadline five days away shows 75% of the time gone, tight at 1.5 hours a day, one step that should already have started and one waiting on the landlord.">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
+  <img src="assets/readme/hero-light.png" width="100%" alt="TaskNotes Countdown: split-flap digits showing 04 days left above the Next deadlines sidebar.">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/tasknotes-countdown/">See how it works</a></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.gif">
-  <img src="assets/readme/demo-light.gif" width="100%" alt="A Countdown base in Obsidian. The camera moves in on the nearest deadline: 75% of the time gone, Tight at 1.5 hours a day, Pack the kitchen should already have started, the move-out check date has been waiting 6 days. The share button turns it into an image card, then the hourglass in the ribbon opens the same plan in the sidebar.">
-</picture>
-
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/cards-narrow-dark.svg">
-  <source media="(max-width: 600px)" srcset="assets/readme/cards-narrow-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-dark.svg">
-  <img src="assets/readme/cards-light.svg" width="100%" alt="The pace it needs: 5 steps left, tight at 1.5 hours a day. When to start: Pack the kitchen, start overdue. Who to chase: Move-out check date, waiting 6 days.">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in TaskNotes Countdown: the Next deadlines sidebar with days left, pace and steps to start; a Countdown base with the nearest deadline and who you wait on; the next 7 and 30 days in order.">
 </picture>
 
 ## Start in three steps
