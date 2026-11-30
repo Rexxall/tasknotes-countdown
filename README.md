@@ -9,7 +9,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in TaskNotes Countdown: the Next deadlines sidebar with days left, pace and steps to start; a Countdown base with the nearest deadline and who you wait on; the next 7 and 30 days in order.">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in TaskNotes Countdown: a deadline card with days left, the pace it needs and the steps to start; a Countdown base with the nearest deadline and who you wait on; the next 7 and 30 days in order.">
 </picture>
 
 ## Start in three steps
