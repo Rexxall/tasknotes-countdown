@@ -29,6 +29,12 @@
 
 **需要：** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 和 Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END --> 或更新，电脑和手机都能用。**免费：** 不用注册，不联网，从不改动任务。
 
+## 让你的 AI agent 调用
+
+[`skills/tasknotes-countdown/`](skills/tasknotes-countdown/) 说明了 agent 可以调用的命令和读写的文件格式。
+把这个文件夹复制到 Claude Code 的 `~/.claude/skills/` 或 Codex 的 `~/.codex/skills/`。
+在 Obsidian 桌面版的「设置 → 通用」中启用命令行界面。
+
 ## 其余内容
 
 <details>

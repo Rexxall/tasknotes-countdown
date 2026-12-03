@@ -20,6 +20,12 @@
 
 **Needs** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 and Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END -->+, desktop or mobile. **Costs** nothing: no account, no network, and it never changes a task.
 
+## Use it from your AI agent
+
+[`skills/tasknotes-countdown/`](skills/tasknotes-countdown/) contains the commands and file formats your agent can use.
+Copy the folder into `~/.claude/skills/` for Claude Code or `~/.codex/skills/` for Codex.
+Enable **Settings → General → Command line interface** in Obsidian Desktop.
+
 ## Everything else
 
 <details>
