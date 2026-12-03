@@ -27,7 +27,8 @@ if ! running; then
   print -r -- "{\"vaults\":{\"tncdemo000000001\":{\"path\":\"$VAULT\",\"ts\":$(date +%s)000,\"open\":true}}}" > "$DATA/obsidian.json"
   # Right after a quit Obsidian can refuse a new instance for a moment, so try twice.
   for attempt in 1 2; do
-    nohup "$BIN" --user-data-dir="$DATA" --remote-debugging-port="$PORT" >"$DATA/launch.log" 2>&1 &!
+    # Own HOME so this instance does not take ~/.obsidian-cli.sock from Rex's main window.
+    "$HOME/Obsidian/_plugin-lab-tools/obsidian-isolated.sh" "$DATA" --remote-debugging-port="$PORT"
     for i in {1..40}; do page_up && break; sleep 0.5; done
     page_up && break
     sleep 2

@@ -30,8 +30,9 @@ if (cmd === "eval") {
   fs.writeFileSync(arg, Buffer.from(m.result.data, "base64"));
   console.log(arg);
 } else if (cmd === "shot2x") {
-  const { width, height } = (await call("Runtime.evaluate", { expression: "({width: innerWidth, height: innerHeight})", returnByValue: true })).result.result.value;
-  const m = await call("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width, height, scale: 2 } });
+  const { width, height, dpr } = (await call("Runtime.evaluate", { expression: "({width: innerWidth, height: innerHeight, dpr: devicePixelRatio})", returnByValue: true })).result.result.value;
+  // The clip scale multiplies the screen's own pixel ratio, so divide it out: always 2 px per CSS px.
+  const m = await call("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width, height, scale: 2 / dpr } });
   const fs = await import("node:fs");
   fs.writeFileSync(arg, Buffer.from(m.result.data, "base64"));
   console.log(arg);

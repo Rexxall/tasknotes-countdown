@@ -47,7 +47,7 @@ test('just finished: recent, tagged, and not a step of an open deadline', () => 
 
 test('card text wraps by words and by CJK characters, with an ellipsis when cut', () => {
 	const measure = (s: string) => s.length * 10;
-	assert.deepEqual(wrapLines(measure, 'Graduate application Tokyo', 120, 3), ['Graduate', 'application', 'Tokyo']);
-	assert.deepEqual(wrapLines(measure, '提交研究计划书和推荐信', 50, 2), ['提交研究计', '划书和推…']);
+	assert.deepEqual(wrapLines(measure, 'Bookshelf moving checklist', 120, 3), ['Bookshelf', 'moving', 'checklist']);
+	assert.deepEqual(wrapLines(measure, '打包厨房和退掉旧房燃气', 50, 2), ['打包厨房和', '退掉旧房…']);
 	assert.deepEqual(wrapLines(measure, 'Short', 200, 2), ['Short']);
 });

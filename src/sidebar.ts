@@ -10,6 +10,7 @@ export const SIDEBAR_TYPE = 'tasknotes-countdown-sidebar';
 /** "Next deadlines": the soonest open TaskNotes deadlines, how much is left, who you are waiting on. Read-only. */
 export class CountdownSidebar extends ItemView {
 	private body: HTMLElement | null = null;
+	private fig: HTMLElement | null = null;
 
 	constructor(leaf: WorkspaceLeaf, private plugin: TaskNotesCountdown) {
 		super(leaf);
@@ -32,7 +33,9 @@ export class CountdownSidebar extends ItemView {
 		root.empty();
 		root.addClass('ap', 'ap-view', 'tcd', 'tcd-sidebar');
 		const head = root.createDiv({ cls: 'ap-head tcd-head' });
-		head.createDiv({ cls: 'ap-head-main' }).createEl('h2', { cls: 'ap-title', text: this.getDisplayText() });
+		const headMain = head.createDiv({ cls: 'ap-head-main' });
+		this.fig = headMain.createDiv({ cls: 'ap-fig' });
+		headMain.createEl('h2', { cls: 'ap-title', text: this.getDisplayText() });
 		const open = head.createDiv({ cls: 'ap-head-actions' }).createEl('button', { cls: 'clickable-icon tcd-open-base', attr: { 'aria-label': this.plugin.strings().t('openBase') } });
 		setIcon(open, 'table-2');
 		open.addEventListener('click', () => void this.plugin.openCountdownBase());
@@ -50,6 +53,7 @@ export class CountdownSidebar extends ItemView {
 		const body = this.body;
 		if (!body) return;
 		const strings = this.plugin.strings();
+		this.plugin.applyLook(this.contentEl);
 		body.empty();
 		const found = access(this.app);
 		if (found.state !== 'ready') {
@@ -61,6 +65,7 @@ export class CountdownSidebar extends ItemView {
 		const tags = parseTagList(this.plugin.settings.tags);
 		const { main, waiting } = this.plugin.upcoming(now, tags);
 		const items = main.slice(0, this.plugin.settings.limit);
+		this.fig?.setText(`FIG. TNC · ${String(main.length).padStart(2, '0')}`);
 		const finished = recentlyFinished(this.plugin.index, { now, completed: this.plugin.completed(), tags, days: 3 });
 		if (items.length === 0 && waiting.length === 0 && finished.length === 0) {
 			renderEmpty(body, 'hourglass', strings.t('emptyTitle'), strings.t(tags.length ? 'emptyFiltered' : 'emptyText'));

@@ -1,29 +1,33 @@
 <p align="right"><a href="README.md">English</a></p>
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-narrow-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/readme/hero-zh-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.svg">
-  <img src="assets/readme/hero-zh-light.svg" width="100%" alt="TaskNotes Countdown：剩几天谁都会算，难的是还来得及吗？五天后截止的申请：时间已过 75%，每天要 1.5 小时，有一步该开始了，还有一步在等导师。">
+  <img src="assets/readme/hero-zh-light.svg" width="100%" alt="TaskNotes Countdown：剩几天谁都会算，难的是还来得及吗？五天后要搬家：时间已过 75%，每天要 1.5 小时，有一步该开始了，还有一步在等房东。">
 </picture>
 
-<p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>在 Obsidian 里安装</b></a></p>
+<p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>在 Obsidian 里安装</b></a> · <a href="https://rexxall.github.io/tasknotes-countdown/">看它怎么用</a></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.gif">
-  <img src="assets/readme/demo-light.gif" width="100%" alt="Obsidian 里的倒计时 Base 视图。镜头推近最近的截止：时间已过 75%，每天 1.5 小时、显示“很紧”，翻译成绩单这一步早该开始，推荐信已经等了 6 天。点分享按钮生成一张图片卡，再点左侧功能区的沙漏，同一份计划出现在侧栏。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-zh-dark.gif">
+  <img src="assets/readme/demo-zh-light.gif" width="100%" alt="Obsidian 里的倒计时 Base 视图。镜头推近最近的截止：时间已过 75%，每天 1.5 小时、显示“很紧”，打包厨房这一步早该开始，退房检查日期已经等了 6 天。点分享按钮生成一张图片卡，再点左侧功能区的沙漏，同一份计划出现在侧栏。">
 </picture>
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/cards-zh-narrow-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/readme/cards-zh-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-zh-dark.svg">
-  <img src="assets/readme/cards-zh-light.svg" width="100%" alt="每天要多少：还剩几小时，每天要做多久。哪天开始：每一步都有最晚开始日。该催谁：在等别人的步骤，等了几天。">
+  <img src="assets/readme/cards-zh-light.svg" width="100%" alt="每天要多少：还剩 5 步，每天 1.5 小时，很紧。哪天开始：打包厨房，该开始了。该催谁：退房检查日期，已等 6 天。">
 </picture>
 
 ## 三步上手
 
 1. 在“设置 → 第三方插件 → 浏览”里搜索 **TaskNotes Countdown**，安装并启用。
 2. 打开核心插件 **Bases**，在命令面板运行“新建或打开倒计时视图”。
-3. 在 TaskNotes 里给每个步骤的 `projects` 链接到它的截止任务，再填上预估用时。
+3. 在 TaskNotes 里把每个步骤设为截止任务的子任务（`projects` 指向它），再填上预估用时。
 
-**需要** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 和 Obsidian 1.12.2 或更新，电脑和手机都能用。**费用** 不要钱：不用注册，不联网，从不改动任务。
+**需要：** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 和 Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END --> 或更新，电脑和手机都能用。**免费：** 不用注册，不联网，从不改动任务。
 
 ## 其余内容
 
@@ -37,13 +41,13 @@
 
 - **还剩多少活、每天要做多久。** 最近的截止下面写着还剩几步、几小时、每天要几小时。超过你说的每天可用时间，会变橙色并标“很紧”。
 - **每一步最晚哪天开始。** 每个没做完的子任务都有最晚开始日：它的截止日，减去缓冲天数，再减去剩下的活要用的天数。今天该开始的、早该开始的，都会标出来。
-- **在等别人的事。** 标成等待的步骤（上下文、标签或状态，默认 `waiting`），比如推荐信，单独列出来，并写着已经等了几天，知道该催谁。
+- **在等别人的事。** 标成等待的步骤（上下文、标签或状态，默认 `waiting`），比如等房东回复，单独列出来，并写着已经等了几天，知道该催谁。
 - **时间过去了多少。** 一条细进度条，从开始（计划日期，或任务创建那天）到截止：“时间已过 71%”。
 - **提前完成。** 最近三天完成的截止会在侧栏留一会儿：“提前 3 天”“当天完成”或“晚 2 天”。
 - **分享成图片。** 最近截止上的分享按钮（或命令“把最近的截止生成分享图”）用你主题的颜色画一张 3:4 卡片并复制，可以直接发聊天或发帖。剪贴板不收图片的地方（比如手机）会改存成附件。
 - **不用打开也看得到。** 最近的截止显示在状态栏。在日记模板里放一个 `tasknotes-countdown` 代码块，每篇日记都会显示最近几项。
 - **Bases 的倒计时视图。** 在任意 `.base` 里把视图切成“倒计时”。最近的截止放大显示并附计划；子任务收进它的截止里；其余按已过期、等别人、今天、7 天内、30 天内、以后分组。Base 自己的“分组”设置会保留。
-- **侧栏里的最近截止。** 点左侧功能区的沙漏或运行命令“打开最近截止”。可以只看 `exam`、`application` 这样的标签；子任务跟着它的截止一起显示。
+- **侧栏里的最近截止。** 点左侧功能区的沙漏或运行命令“打开最近截止”。可以只看 `exam`、`deadline` 这样的标签；子任务跟着它的截止一起显示。
 - **只读，不会弄丢东西。** 插件从不改动任务，除了设置不存任何东西。点一下就打开任务笔记。
 - **跟着 TaskNotes 的设置走。** 完成状态、默认状态、归档标签、任务标签或属性、改过名的字段，都从 TaskNotes 的设置里读。
 - **启动不拖慢。** Obsidian 启动时什么都不读。等 TaskNotes 说缓存好了读一次，之后每次改动再读一次，所有视图共用这一份。
@@ -64,7 +68,7 @@
 ````markdown
 ```tasknotes-countdown
 limit: 3
-tags: exam, application
+tags: exam, deadline
 ```
 ````
 
@@ -75,12 +79,13 @@ tags: exam, application
 <details>
 <summary><b>设置</b></summary>
 
-| 设置 | 默认 | |
+| 设置 | 默认 | 说明 |
 |---|---|---|
 | 只看这些标签 | 空（全部任务） | 只影响侧栏。用逗号分隔；嵌套标签也算（`exam` 能匹配 `exam/toefl`）。 |
 | 侧栏显示几件 | 6 | |
 | 几天内标为紧急 | 3 | 更近的截止变橙色。Bases 视图有自己的选项。 |
 | 在状态栏显示最近的截止日 | 开 | 点它打开侧栏。 |
+| 数字用衬线 | 开 | 倒计时大数字用衬线斜体。 |
 | 每天能投入几小时 | 3 | 用来算每天要做多久和开始日。 |
 | 留出缓冲天数 | 1 | 每一步按提前这么多天完成来排。 |
 | “等别人”标记 | `waiting` | 表示“在等别人”的上下文、标签或状态。 |
@@ -126,7 +131,8 @@ npm run lint    # Obsidian 社区目录规则，有警告就失败
 demo/reset.sh            # 从零重建 ~/Obsidian/TaskNotes-Countdown-Demo
 demo/open.sh --lang zh   # 用单独的 Obsidian 实例打开（en、zh 或 ja）
 demo/shots.sh docs/screenshots
-assets/readme/source/record.sh   # 重做 README 的配图和动图
+assets/readme/source/record.sh      # 重做 README 的配图和动图
+assets/readme/source/record.sh zh   # 重做中文动图
 ```
 
 `reset.sh` 第一次运行时从 GitHub release 下载 TaskNotes 4.16.1，只会删除带 `.tnc-demo` 标记的文件夹。
@@ -141,4 +147,4 @@ gh attestation verify main.js --owner Rexxall
 
 </details>
 
-MIT 许可证
+[MIT 许可证](LICENSE)

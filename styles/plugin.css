@@ -21,6 +21,9 @@
 .tcd .tcd-hero-count { display: flex; align-items: baseline; gap: 6px; margin-top: var(--ap-s2); }
 .tcd .tcd-hero-value { font: 600 48px/52px var(--ap-font-round); letter-spacing: -0.02em; color: var(--ap-label); }
 .tcd .tcd-hero-value.is-word { font-size: 34px; line-height: 40px; }
+/* The face comes from styles/ap-signature.css; the size is a step up because Didot sets smaller. */
+.tcd.ap-signed .tcd-hero-value.ap-sig-num { font-size: 54px; line-height: 52px; padding-bottom: 8px; }
+/* Georgia (Windows, Android) only has old-style figures: 3, 5, 7 and 9 drop below the line, so the date keeps 8px clear. */
 .tcd .tcd-hero-unit { font: var(--ap-callout); color: var(--ap-label-2); }
 .tcd .tcd-hero-date { font: var(--ap-subhead); color: var(--ap-label-2); }
 /* Colour lives in the number only; the card keeps its plain edge. */
@@ -61,7 +64,8 @@
 }
 
 /* Can I make it? — pace under the big number, then the open steps */
-.tcd .tcd-pace { margin-top: var(--ap-s3); padding-top: var(--ap-s3); box-shadow: inset 0 0.5px 0 var(--ap-sep); font: var(--ap-callout); color: var(--ap-label-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
+/* The plan line is set apart from the countdown by space alone, no rule. */
+.tcd .tcd-pace { margin-top: var(--ap-s5); font: var(--ap-callout); color: var(--ap-label-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
 .tcd .tcd-tight { font-weight: 600; color: var(--tcd-warn-text); }
 .tcd .tcd-steps { display: grid; margin-top: var(--ap-s2); }
 .tcd .tcd-step { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: var(--ap-s2); min-height: 32px; padding: 4px 6px; margin-inline: -6px; border-radius: 8px; cursor: pointer; }

@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Put the demo vault back to a clean start: closes the demo instance, rebuilds the vault, dates relative to today.
-#   demo/reset.sh
+#   demo/reset.sh            English task titles
+#   DEMO_LANG=zh demo/reset.sh   Chinese task titles
 set -euo pipefail
 DEMO=${0:A:h}
 REPO=${DEMO:h}
