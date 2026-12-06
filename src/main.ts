@@ -1,4 +1,4 @@
-import { MarkdownRenderChild, Notice, Plugin, PluginSettingTab, Setting, TFile, debounce, getLanguage, normalizePath, type App, type EventRef, type SettingDefinitionItem } from 'obsidian';
+import { MarkdownRenderChild, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, debounce, getLanguage, normalizePath, type App, type EventRef, type SettingDefinitionItem } from 'obsidian';
 import type { CountdownBasesView } from './bases-view';
 import { VIEW_TYPE, createBasesView, viewOptions } from './bases-view';
 import { countdownBase, parseBlock, parseTagList, taskFilter } from './core';
@@ -6,6 +6,7 @@ import { Strings, langFrom } from './i18n';
 import { TaskIndex, arrange, sidebarItems, type Arranged } from './model';
 import type { PlanOptions } from './plan';
 import { renderEmpty, renderSections } from './render';
+import { SAMPLE_FOLDER, planSampleWrites, sampleFiles } from './sample';
 import { drawCard } from './share';
 import type { CountdownItem } from './core';
 import { CountdownSidebar, SIDEBAR_TYPE } from './sidebar';
@@ -63,6 +64,7 @@ export default class TaskNotesCountdown extends Plugin {
 		this.addRibbonIcon('hourglass', this.strings().t('sidebarTitle'), () => void this.openSidebar());
 		this.addCommand({ id: 'open-next-deadlines', name: this.strings().t('cmdOpen'), callback: () => void this.openSidebar() });
 		this.addCommand({ id: 'open-countdown-base', name: this.strings().t('cmdBase'), callback: () => void this.openCountdownBase() });
+		this.addCommand({ id: 'create-sample-tasks', name: this.strings().t('cmdSample'), callback: () => this.offerSampleTasks() });
 		this.addCommand({
 			id: 'share-next-deadline',
 			name: this.strings().t('cmdShare'),
@@ -245,6 +247,48 @@ export default class TaskNotesCountdown extends Plugin {
 		if (file instanceof TFile) await this.app.workspace.getLeaf(false).openFile(file);
 	}
 
+	/** Asks once, then writes made-up dated notes into the sample folder and opens their countdown. */
+	offerSampleTasks(): void {
+		const s = this.strings();
+		new ConfirmModal(this.app, s.t('sampleAsk'), s.t('sampleCreate'), s.t('cancel'), () => void this.createSampleTasks()).open();
+	}
+
+	/** Never overwrites: a sample whose path exists is skipped. */
+	async createSampleTasks(): Promise<void> {
+		const s = this.strings();
+		const found = access(this.app);
+		const api = found.state === 'ready' ? found.api : null;
+		const snapshot = settingsSnapshot(api);
+		const mapping = (snapshot?.fieldMapping ?? {}) as Record<string, unknown>;
+		const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+		const byProperty = snapshot?.taskIdentificationMethod === 'property' && typeof snapshot.taskPropertyName === 'string' && snapshot.taskPropertyName.trim();
+		const files = sampleFiles({
+			today: new Date(),
+			lang: s.lang,
+			taskNotes: !!api,
+			taskTag: str(snapshot?.taskTag),
+			taskProperty: byProperty ? { name: String(snapshot.taskPropertyName), value: str(snapshot.taskPropertyValue) ?? '' } : null,
+			fields: { title: str(mapping.title), status: str(mapping.status), due: str(mapping.due), scheduled: str(mapping.scheduled), projects: str(mapping.projects), timeEstimate: str(mapping.timeEstimate) },
+			filterTag: parseTagList(this.settings.tags)[0],
+		});
+		const { vault } = this.app;
+		const { create } = planSampleWrites(files, path => vault.getAbstractFileByPath(normalizePath(path)) !== null);
+		if (create.length && !vault.getFolderByPath(SAMPLE_FOLDER)) await vault.createFolder(SAMPLE_FOLDER);
+		for (const file of create) await vault.create(normalizePath(file.path), file.content);
+		new Notice(create.length ? `${s.t('sampleMade')} ${SAMPLE_FOLDER}/` : s.t('sampleThere'));
+
+		const base = files.find(f => f.path.endsWith('.base'));
+		const baseFile = base ? vault.getFileByPath(normalizePath(base.path)) : null;
+		const internal = (this.app as unknown as { internalPlugins?: { getPluginById(id: string): { enabled?: boolean } | null } }).internalPlugins;
+		if (internal?.getPluginById('bases')?.enabled === false) new Notice(s.t('sampleBases'));
+		else if (baseFile) await this.app.workspace.getLeaf(false).openFile(baseFile);
+		if (api) {
+			// TaskNotes indexes new notes on its own schedule; read again once it has had a moment.
+			for (const ms of [600, 2000]) window.setTimeout(() => this.refreshSoon(), ms);
+			await this.openSidebar();
+		}
+	}
+
 	/** Draws the deadline as a 3:4 image. Copies it when the clipboard takes images; otherwise saves it as an attachment. */
 	async share(item: CountdownItem): Promise<void> {
 		const s = this.strings();
@@ -278,6 +322,29 @@ export default class TaskNotesCountdown extends Plugin {
 		await this.saveData(this.settings);
 		this.applyStatusBar();
 		this.redraw();
+	}
+}
+
+class ConfirmModal extends Modal {
+	constructor(app: App, private text: string, private yes: string, private no: string, private onYes: () => void) {
+		super(app);
+	}
+
+	onOpen(): void {
+		this.modalEl.addClass('ap', 'ap-modal', 'tcd');
+		this.contentEl.createEl('p', { text: this.text });
+		const foot = this.contentEl.createDiv({ cls: 'ap-modal-foot' });
+		foot.createEl('button', { text: this.no }).addEventListener('click', () => this.close());
+		const ok = foot.createEl('button', { cls: 'mod-cta', text: this.yes });
+		ok.addEventListener('click', () => {
+			this.close();
+			this.onYes();
+		});
+		window.setTimeout(() => ok.focus(), 0);
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
 	}
 }
 

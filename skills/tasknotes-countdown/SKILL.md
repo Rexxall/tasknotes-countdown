@@ -25,6 +25,7 @@ For the sidebar, note blocks and plans, enable TaskNotes 4 with runtime API v1 a
 | ------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `obsidian command id=tasknotes-countdown:open-next-deadlines` | Any               | Reveals the right sidebar with upcoming deadlines. No dialog.                                                                                                                   |
 | `obsidian command id=tasknotes-countdown:open-countdown-base` | Any               | Opens Countdown.base in the TaskNotes views folder. Creates the folder and file when missing, without a dialog.                                                                 |
+| `obsidian command id=tasknotes-countdown:create-sample-tasks` | Any | Opens a confirm dialog, then writes made-up dated notes (`sample: true`) into `Countdown sample/`, skipping names that exist, and opens `Countdown sample.base`. With TaskNotes it adds one deadline with two estimated steps and reveals the sidebar. Needs the core Bases plugin to show the base. |
 | `obsidian command id=tasknotes-countdown:share-next-deadline` | Any               | Available only when the loaded, filtered main list contains a non-overdue deadline. Copies the nearest one's PNG, or saves an attachment if clipboard writing fails. No picker. |
 
 ## Files and formats
@@ -77,7 +78,7 @@ The image command exports a 3:4 PNG. When saved as an attachment its name resemb
 
 ## Safety
 
-Confirm before adding or editing task notes, inserting a block, creating the Base, or replacing the clipboard. The share command acts on the nearest eligible item regardless of which note is open. Check its title in the sidebar first. Keep the image in the user's vault or clipboard unless separately asked to send it. Leave plugin `data.json` and credentials alone. Never delete tasks to change what the countdown shows.
+Confirm before adding or editing task notes, creating sample tasks, inserting a block, creating the Base, or replacing the clipboard. The share command acts on the nearest eligible item regardless of which note is open. Check its title in the sidebar first. Keep the image in the user's vault or clipboard unless separately asked to send it. Leave plugin `data.json` and credentials alone. Never delete tasks to change what the countdown shows.
 
 ## Check it worked
 

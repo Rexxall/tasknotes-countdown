@@ -63,6 +63,14 @@ const T = {
 	settingsCard: { en: 'Sidebar and status bar', zh: '侧栏和状态栏', ja: 'サイドバーとステータスバー' },
 	settingsPlan: { en: 'Planning', zh: '排期', ja: '計画' },
 	groupNoDate: { en: 'No date', zh: '无日期', ja: '日付なし' },
+	cmdSample: { en: 'Create sample tasks', zh: '创建示例任务', ja: 'サンプルタスクを作成' },
+	sampleTry: { en: 'Try it with sample tasks', zh: '用示例任务试试', ja: 'サンプルで試す' },
+	sampleAsk: { en: 'Create made-up sample tasks, dated from today, in the folder “Countdown sample”? Existing files are left alone.', zh: '在“Countdown sample”文件夹里创建几条从今天起算日期的虚构示例任务？已有的文件不会改动。', ja: '「Countdown sample」フォルダに、今日を基準にした架空のサンプルタスクを作成しますか？既存のファイルは変更しません。' },
+	sampleCreate: { en: 'Create', zh: '创建', ja: '作成' },
+	cancel: { en: 'Cancel', zh: '取消', ja: 'キャンセル' },
+	sampleMade: { en: 'Sample tasks created in', zh: '示例任务已建在', ja: 'サンプルタスクを作成しました：' },
+	sampleThere: { en: 'The sample tasks are already there.', zh: '示例任务已经在了。', ja: 'サンプルタスクはすでにあります。' },
+	sampleBases: { en: 'Turn on the core Bases plugin to see the sample countdown.', zh: '打开核心插件 Bases，就能看到示例倒计时。', ja: 'コアプラグイン Bases を有効にすると、サンプルのカウントダウンが表示されます。' },
 } satisfies Record<string, Text>;
 
 export type Key = keyof typeof T;

@@ -24,10 +24,10 @@
 ## 三步上手
 
 1. 在“设置 → 第三方插件 → 浏览”里搜索 **TaskNotes Countdown**，安装并启用。
-2. 打开核心插件 **Bases**，在命令面板运行“新建或打开倒计时视图”。
-3. 在 TaskNotes 里把每个步骤设为截止任务的子任务（`projects` 指向它），再填上预估用时。
+2. 点左侧功能区的沙漏，再点 **用示例任务试试**（或运行命令“创建示例任务”）。只要笔记有日期就有倒计时：几条虚构笔记会建在 `Countdown sample/`，并在倒计时 Base 里打开。
+3. 装上 [TaskNotes](https://github.com/callumalpass/tasknotes) 4 才有工时计划：把每个步骤设为截止任务的子任务（`projects` 指向它），再填上预估用时。
 
-**需要：** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 和 Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END --> 或更新，电脑和手机都能用。**免费：** 不用注册，不联网，从不改动任务。
+**需要：** Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END --> 或更新，并打开核心插件 **Bases**，电脑和手机都能用；侧栏列表、状态栏和计划需要 TaskNotes 4。**免费：** 不用注册，不联网，从不改动任务。
 
 ## 让你的 AI agent 调用
 
@@ -101,7 +101,7 @@ tags: exam, deadline
 <details>
 <summary><b>隐私和插件会碰什么</b></summary>
 
-不发任何网络请求，什么都不离开你的库。插件只在你要求时写两种文件：运行那条命令时写 `Countdown.base`，剪贴板不收图片时存一张分享图。
+不发任何网络请求，什么都不离开你的库。插件只在你要求时写三种文件：运行那条命令时写 `Countdown.base`；确认“创建示例任务”后，在 `Countdown sample/` 写几条虚构笔记（都标 `sample: true`，不覆盖已有文件）；剪贴板不收图片时存一张分享图。
 
 **剪贴板：** 只写不读，而且只在你点分享时写。
 
@@ -127,7 +127,7 @@ tags: exam, deadline
 ```bash
 npm install
 npm run build   # 样式 + 类型检查 + 打包
-npm test        # 日期、计划、开始日、等待、时间进度、提前完成、卡片文字、标签、笔记代码块、初始 Base
+npm test        # 日期、计划、开始日、等待、时间进度、提前完成、卡片文字、标签、笔记代码块、初始 Base、示例任务
 npm run lint    # Obsidian 社区目录规则，有警告就失败
 ```
 

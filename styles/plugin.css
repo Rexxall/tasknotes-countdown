@@ -112,3 +112,6 @@
 /* Phone and tablet: finger-sized step rows, and room under the floating navigation bar */
 .is-mobile .tcd .tcd-step { min-height: 44px; }
 .is-phone .tcd.tcd-bases { padding-bottom: calc(var(--ap-s6) + 80px); }
+
+/* Empty panel: the sample button sits under the line that explains it */
+.tcd .tcd-sample { margin-top: var(--ap-s2); }

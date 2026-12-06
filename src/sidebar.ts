@@ -57,7 +57,7 @@ export class CountdownSidebar extends ItemView {
 		body.empty();
 		const found = access(this.app);
 		if (found.state !== 'ready') {
-			renderEmpty(body, 'plug-zap', strings.t(found.state === 'off' ? 'offTitle' : 'oldTitle'), strings.t(found.state === 'off' ? 'offText' : 'oldText'));
+			this.sampleButton(renderEmpty(body, 'plug-zap', strings.t(found.state === 'off' ? 'offTitle' : 'oldTitle'), strings.t(found.state === 'off' ? 'offText' : 'oldText')));
 			return;
 		}
 		if (!this.plugin.index.loaded) return;
@@ -68,7 +68,8 @@ export class CountdownSidebar extends ItemView {
 		this.fig?.setText(`FIG. TNC · ${String(main.length).padStart(2, '0')}`);
 		const finished = recentlyFinished(this.plugin.index, { now, completed: this.plugin.completed(), tags, days: 3 });
 		if (items.length === 0 && waiting.length === 0 && finished.length === 0) {
-			renderEmpty(body, 'hourglass', strings.t('emptyTitle'), strings.t(tags.length ? 'emptyFiltered' : 'emptyText'));
+			const empty = renderEmpty(body, 'hourglass', strings.t('emptyTitle'), strings.t(tags.length ? 'emptyFiltered' : 'emptyText'));
+			if (!tags.length) this.sampleButton(empty);
 			return;
 		}
 		const o: RenderOptions = { strings, now, open: (path, evt) => void this.app.workspace.openLinkText(path, '', Keymap.isModEvent(evt)) };
@@ -82,5 +83,11 @@ export class CountdownSidebar extends ItemView {
 			{ label: strings.t('justFinished'), items: finished },
 		];
 		renderSections(body, sections.filter(x => x.items.length > 0), o);
+	}
+
+	/** One way out of an empty panel: made-up dated notes, after a confirm. */
+	private sampleButton(parent: HTMLElement): void {
+		const btn = parent.createEl('button', { cls: 'mod-cta tcd-sample', text: this.plugin.strings().t('sampleTry') });
+		btn.addEventListener('click', () => this.plugin.offerSampleTasks());
 	}
 }

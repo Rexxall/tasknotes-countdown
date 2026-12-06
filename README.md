@@ -15,10 +15,10 @@
 ## Start in three steps
 
 1. Install **TaskNotes Countdown** from *Settings → Community plugins → Browse* and enable it.
-2. Turn on the core **Bases** plugin and run **Create or open countdown base**.
-3. In TaskNotes, make each step a subtask of its deadline task (its `projects` links there) and give it a time estimate.
+2. Click the hourglass in the ribbon, then **Try it with sample tasks** (or run **Create sample tasks**). Dated notes alone give you the countdown: made-up notes go into `Countdown sample/` and open in a Countdown base.
+3. TaskNotes adds the hours plan: with [TaskNotes](https://github.com/callumalpass/tasknotes) 4, make each step a subtask of its deadline (its `projects` links there) and give it a time estimate.
 
-**Needs** [TaskNotes](https://github.com/callumalpass/tasknotes) 4 and Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END -->+, desktop or mobile. **Costs** nothing: no account, no network, and it never changes a task.
+**Needs** Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END -->+ with the core **Bases** plugin, desktop or mobile; TaskNotes 4 for the sidebar list, status bar and plans. **Costs** nothing: no account, no network, and it never changes a task.
 
 ## Use it from your AI agent
 
@@ -92,7 +92,7 @@ Both lines are optional; without them the block uses the sidebar's tags and show
 <details>
 <summary><b>Privacy and what the plugin touches</b></summary>
 
-No network requests. Nothing leaves your vault. The plugin writes only two kinds of file, and only when you ask: `Countdown.base` when you run that command, and a share image when the clipboard cannot take it.
+No network requests. Nothing leaves your vault. The plugin writes only three kinds of file, and only when you ask: `Countdown.base` when you run that command, the made-up notes in `Countdown sample/` (each marked `sample: true`, never overwriting a file) after you confirm *Create sample tasks*, and a share image when the clipboard cannot take it.
 
 **Clipboard:** only written, never read, and only when you press share.
 
@@ -118,7 +118,7 @@ English, Chinese and Japanese, following Obsidian's language. Colours, radii and
 ```bash
 npm install
 npm run build   # styles + type check + bundle
-npm test        # dates, plans, start days, waiting, time gone, finished early, card text, labels, note block, starter base
+npm test        # dates, plans, start days, waiting, time gone, finished early, card text, labels, note block, starter base, sample tasks
 npm run lint    # Obsidian community directory rules, warnings fail
 ```
 

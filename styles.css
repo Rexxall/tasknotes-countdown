@@ -621,6 +621,9 @@
 .is-mobile .tcd .tcd-step { min-height: 44px; }
 .is-phone .tcd.tcd-bases { padding-bottom: calc(var(--ap-s6) + 80px); }
 
+/* Empty panel: the sample button sits under the line that explains it */
+.tcd .tcd-sample { margin-top: var(--ap-s2); }
+
 /* ==========================================================================
    Signature layer, shared by the plugins (same file in every repo).
    1. Serif numbers: one number per panel, in Didot italic. The plugin puts
