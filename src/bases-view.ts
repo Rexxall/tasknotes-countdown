@@ -1,7 +1,7 @@
 import { BasesView, Keymap, type BasesAllOptions, type BasesEntry, type BasesPropertyId, type BasesViewConfig, type QueryController } from 'obsidian';
 import { compareItems, countdown, groupByBand, isDone, parseDue, pickHero, type CountdownItem } from './core';
 import { arrange } from './model';
-import { renderEmpty, renderHero, renderSections, type Section } from './render';
+import { renderEmpty, renderHero, renderSections, renderToday, type Section } from './render';
 import type TaskNotesCountdown from './main';
 
 export const VIEW_TYPE = 'tasknotes-countdown';
@@ -73,11 +73,19 @@ export class CountdownBasesView extends BasesView {
 			return { path: entry.file.path, title, due, done, countdown: countdown(due, now, urgent, done) };
 		};
 
+		const root = this.root;
+		root.empty();
+		const o = { strings, now, open: (path: string, evt: MouseEvent | KeyboardEvent) => void this.app.workspace.openLinkText(path, '', Keymap.isModEvent(evt)) };
 		const groups = this.data.groupedData;
 		const userGrouped = groups.some(g => g.hasKey());
 		const all = groups.flatMap(g => g.entries.map(toItem).filter(isItem));
 		// Plans, waiting days and subtasks come from TaskNotes; without it the view is a plain countdown.
-		const { main, waiting } = arrange(all, this.plugin.index, this.plugin.planOptions(now));
+		const arranged = arrange(all, this.plugin.index, this.plugin.planOptions(now));
+		const { main } = arranged;
+		// Today plans across this base's open deadlines; its chase rows take the first waiting tasks.
+		const today = this.plugin.index.loaded ? this.plugin.today(main, now) : null;
+		const boarded = !!today && renderToday(root, today, arranged.waiting, o);
+		const waiting = boarded ? arranged.waiting.slice(3) : arranged.waiting;
 		const inMain = new Set(main);
 		const hero = pickHero([...main].sort(compareItems));
 		const notHero = (i: CountdownItem) => i !== hero;
@@ -96,14 +104,11 @@ export class CountdownBasesView extends BasesView {
 			if (waiting.length) sections.splice(sections[0]?.label === strings.band('overdue') ? 1 : 0, 0, { label: strings.t('waitingSection'), items: waiting });
 		}
 
-		const root = this.root;
-		root.empty();
-		const o = { strings, now, open: (path: string, evt: MouseEvent | KeyboardEvent) => void this.app.workspace.openLinkText(path, '', Keymap.isModEvent(evt)) };
-		if (!hero && sections.length === 0) {
+		if (!hero && sections.length === 0 && !boarded) {
 			renderEmpty(root, 'hourglass', strings.t('emptyTitle'), strings.t('emptyText'));
 			return;
 		}
-		if (hero) renderHero(root, hero, o, () => void this.plugin.share(hero));
+		if (hero) renderHero(root, hero, o, () => void this.plugin.share(hero), !today || today.jobs.length === 0);
 		renderSections(root, sections, o);
 	}
 

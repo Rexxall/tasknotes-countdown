@@ -1,0 +1,87 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { countdown, parseDue, type CountdownItem } from '../src/core';
+import { Strings } from '../src/i18n';
+import { planFor, type PlanOptions, type TaskDetail } from '../src/plan';
+import { planToday, visibleJobs } from '../src/today';
+
+const NOW = new Date(2026, 11, 7, 9, 0); // Mon 7 Dec 2026
+const PLAN: PlanOptions = { now: NOW, minutesPerDay: 180, bufferDays: 1, completed: ['done'], defaultStatus: 'open', waitingMarker: 'waiting' };
+const OPTS = { now: NOW, minutesPerDay: 180, bufferDays: 1 };
+
+function deadline(title: string, due: string, estimate?: number, steps: TaskDetail[] = []): CountdownItem {
+	const task: TaskDetail = { path: `${title}.md`, title, status: 'open', due, timeEstimate: estimate };
+	const d = parseDue(due)!;
+	return { path: task.path, title, due: d, done: false, countdown: countdown(d, NOW, 3), plan: planFor(task, steps, PLAN) };
+}
+const step = (title: string, due: string, estimate: number, extra: Partial<TaskDetail> = {}): TaskDetail => ({ path: `${title}.md`, title, status: 'open', due, timeEstimate: estimate, projects: ['[[App]]'], ...extra });
+
+test('a deadline estimated above its steps keeps the rest as unsplit work', () => {
+	const app = deadline('App', '2026-12-11', 900, [step('Essay', '2026-12-10', 360), step('Upload', '2026-12-11', 60)]);
+	assert.equal(app.plan!.remainingMinutes, 900);
+	assert.equal(app.plan!.unsplitMinutes, 480);
+	const small = deadline('App', '2026-12-11', 300, [step('Essay', '2026-12-10', 360)]);
+	assert.equal(small.plan!.remainingMinutes, 360, 'the larger of the two, never both');
+	assert.equal(small.plan!.unsplitMinutes, 0);
+});
+
+test('today goes to the job with the earliest finish day, and everything fits', () => {
+	const plan = planToday([
+		deadline('Exam', '2027-01-05', 3000),
+		deadline('Form', '2026-12-21', 240),
+		deadline('Essay', '2026-12-10', 120),
+	], OPTS);
+	assert.deepEqual(plan.jobs.map(j => j.title), ['Essay', 'Form', 'Exam']);
+	assert.deepEqual(plan.jobs.map(j => j.today), [120, 60, 0]);
+	assert.ok(plan.jobs.every(j => j.slack >= 0));
+	// Essay by Dec 9 (3 days): 120 of 540. Exam by Jan 4 (29 days): 3360 → 116 a day decides.
+	assert.equal(plan.need, Math.ceil(3360 / 29));
+	assert.ok(plan.need <= plan.capacity);
+});
+
+test('a deadline that cannot fit is short by the exact amount, even when each pace alone looks fine', () => {
+	// Each alone needs under 3 h a day; together by Dec 9 they need 12 h in 9 h.
+	const plan = planToday([deadline('A', '2026-12-10', 360), deadline('B', '2026-12-10', 360)], OPTS);
+	assert.equal(plan.jobs[1].slack, 3 * 180 - 720);
+	assert.equal(plan.need, 240);
+	assert.ok(plan.need > plan.capacity);
+});
+
+test('waiting and finished steps are not work; deadlines without estimates are counted apart', () => {
+	const app = deadline('App', '2026-12-11', undefined, [
+		step('Letter', '2026-12-09', 60, { contexts: ['waiting'] }),
+		step('Photo', '2026-12-09', 30, { status: 'done' }),
+		step('Essay', '2026-12-10', 120),
+	]);
+	const plan = planToday([app, deadline('Ink', '2026-12-08')], OPTS);
+	assert.deepEqual(plan.jobs.map(j => j.title), ['Essay']);
+	assert.equal(plan.jobs[0].parentTitle, 'App');
+	assert.equal(plan.unestimated, 1);
+});
+
+test('overdue work is due today, and nothing is planned before today', () => {
+	const plan = planToday([deadline('Late', '2026-12-01', 90)], OPTS);
+	assert.equal(plan.jobs[0].finishBy.getTime(), new Date(2026, 11, 7).getTime());
+	assert.equal(plan.jobs[0].today, 90);
+});
+
+test('visible rows: today\'s work, the first that will not fit, then the next up to the limit', () => {
+	const many = Array.from({ length: 60 }, (_, i) => deadline(`T${String(i).padStart(2, '0')}`, `2027-0${1 + (i % 9)}-15`, 600));
+	const plan = planToday([deadline('Soon', '2026-12-09', 120), deadline('Clash', '2026-12-09', 600), ...many], OPTS);
+	const rows = visibleJobs(plan, 5);
+	assert.equal(rows.length, 5);
+	assert.equal(rows[0].title, 'Soon');
+	assert.ok(rows.some(r => r.slack < 0), 'the first short job is always shown');
+	assert.ok(plan.jobs.length > 60);
+});
+
+test('Today wording in three languages', () => {
+	const en = new Strings('en'), zh = new Strings('zh'), ja = new Strings('ja');
+	assert.equal(en.slack(-180), '3 h short');
+	assert.equal(zh.slack(90), '余 1.5 小时');
+	assert.equal(ja.slack(-30), '30分不足');
+	assert.equal(en.flap(45), '45m');
+	assert.equal(en.flap(150), '2.5h');
+	assert.equal(zh.need(225, 180), '全部按时要每天 3 小时 45 分，你只有 3 小时');
+	assert.equal(en.need(120, 180), 'All on time at 2 h a day; you have 3 h');
+});

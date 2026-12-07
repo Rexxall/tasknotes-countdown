@@ -71,6 +71,14 @@ const T = {
 	sampleMade: { en: 'Sample tasks created in', zh: '示例任务已建在', ja: 'サンプルタスクを作成しました：' },
 	sampleThere: { en: 'The sample tasks are already there.', zh: '示例任务已经在了。', ja: 'サンプルタスクはすでにあります。' },
 	sampleBases: { en: 'Turn on the core Bases plugin to see the sample countdown.', zh: '打开核心插件 Bases，就能看到示例倒计时。', ja: 'コアプラグイン Bases を有効にすると、サンプルのカウントダウンが表示されます。' },
+	todayTitle: { en: 'Today', zh: '今天', ja: '今日' },
+	chase: { en: 'Chase', zh: '催', ja: '催促' },
+	noEstimates: { en: 'Give tasks a time estimate in TaskNotes and this lists what to do first today.', zh: '在 TaskNotes 里给任务填上估时，这里就会排出今天先做什么。', ja: 'TaskNotes でタスクに見積もり時間を入れると、今日まず何をやるかをここに並べます。' },
+	unsplit: { en: 'Not split into steps yet', zh: '还没拆成步骤的部分', ja: 'まだステップに分けていない分' },
+	installTaskNotes: { en: 'Install TaskNotes', zh: '安装 TaskNotes', ja: 'TaskNotes をインストール' },
+	missingTitle: { en: 'TaskNotes is not installed', zh: '还没装 TaskNotes', ja: 'TaskNotes が入っていません' },
+	missingText: { en: 'Deadlines, steps and estimates come from TaskNotes. Install it, or try the countdown on sample notes first.', zh: '截止日、步骤和估时都来自 TaskNotes。先装上它，或者先用示例笔记看看倒计时。', ja: '締め切り・ステップ・見積もりは TaskNotes から読みます。インストールするか、まずサンプルでカウントダウンを試せます。' },
+	openPlugins: { en: 'Open community plugins', zh: '打开第三方插件设置', ja: 'コミュニティプラグインを開く' },
 } satisfies Record<string, Text>;
 
 export type Key = keyof typeof T;
@@ -166,10 +174,59 @@ export class Strings {
 		return this.lang === 'zh' ? `还有 ${n} 步` : this.lang === 'ja' ? `ほか${n}ステップ` : `${n} more ${n === 1 ? 'step' : 'steps'}`;
 	}
 
+	moreJobs(n: number): string {
+		return this.lang === 'zh' ? `还有 ${n} 件` : this.lang === 'ja' ? `ほか${n}件` : `${n} more`;
+	}
+
 	waiting(days: number | null | undefined): string {
 		const { lang } = this;
 		if (days === null || days === undefined) return this.t('waitingSection');
 		return lang === 'zh' ? `已等 ${days} 天` : lang === 'ja' ? `${days}日待ち` : `Waiting ${days} ${days === 1 ? 'day' : 'days'}`;
+	}
+
+	/** "3h", "45m", "1.5h": the figure on a split-flap tile, the same in every language. */
+	flap(minutes: number): string {
+		if (minutes < 60) return `${Math.max(1, Math.round(minutes / 5) * 5)}m`;
+		return `${Math.round((minutes / 60) * 2) / 2}h`;
+	}
+
+	/** To five minutes, for a daily figure compared with another: "3 h 45 min" / "3 小时 45 分" / "3時間45分". */
+	exact(minutes: number): string {
+		const { lang } = this;
+		const m = Math.ceil(minutes / 5) * 5;
+		const h = Math.floor(m / 60), r = m % 60;
+		if (h === 0) return this.duration(r);
+		if (r === 0) return lang === 'zh' ? `${h} 小时` : lang === 'ja' ? `${h}時間` : `${h} h`;
+		return lang === 'zh' ? `${h} 小时 ${r} 分` : lang === 'ja' ? `${h}時間${r}分` : `${h} h ${r} min`;
+	}
+
+	/** The line under Today: what finishing everything on time takes a day, against what you have. */
+	need(need: number, capacity: number): string {
+		const { lang } = this;
+		const n = this.exact(need), c = this.exact(capacity);
+		if (need <= capacity) return lang === 'zh' ? `全部按时只需每天 ${n}，你有 ${c}` : lang === 'ja' ? `1日${n}で全部間に合います（使えるのは${c}）` : `All on time at ${n} a day; you have ${c}`;
+		return lang === 'zh' ? `全部按时要每天 ${n}，你只有 ${c}` : lang === 'ja' ? `全部間に合わせるには1日${n}、使えるのは${c}` : `All on time needs ${n} a day; you have ${c}`;
+	}
+
+	/** "3 h spare" / "余 3 小时" / "余裕3時間", or "4 h short" / "差 4 小时" / "4時間不足". */
+	slack(minutes: number): string {
+		const { lang } = this;
+		const d = this.duration(Math.abs(minutes));
+		if (minutes < 0) return lang === 'zh' ? `差 ${d}` : lang === 'ja' ? `${d}不足` : `${d} short`;
+		return lang === 'zh' ? `余 ${d}` : lang === 'ja' ? `余裕${d}` : `${d} spare`;
+	}
+
+	/** "2 without an estimate" / "2 件没估时" / "見積もりなし2件". */
+	unestimated(n: number): string {
+		return this.lang === 'zh' ? `${n} 件没估时，未计入` : this.lang === 'ja' ? `見積もりなし${n}件は含みません` : `${n} without an estimate, not counted`;
+	}
+
+	/** Accessible name of a row in Today. */
+	todayRow(title: string, minutes: number, slack: number): string {
+		const parts = [title];
+		if (minutes > 0) parts.push(this.lang === 'zh' ? `今天 ${this.duration(minutes)}` : this.lang === 'ja' ? `今日${this.duration(minutes)}` : `${this.duration(minutes)} today`);
+		parts.push(this.slack(slack));
+		return parts.join(', ');
 	}
 
 	step(step: Step, now: Date): string {

@@ -115,3 +115,43 @@
 
 /* Empty panel: the sample button sits under the line that explains it */
 .tcd .tcd-sample { margin-top: var(--ap-s2); }
+
+/* Today: a departure board across every deadline. The split-flap tile is the plugin's object:
+   it shows the time a job gets today; the right column says on time or how much is short. */
+.tcd .tcd-today { margin-block: 0 var(--ap-s5); }
+.tcd .tcd-load { display: grid; gap: 4px; padding: var(--ap-s1) var(--ap-s4) var(--ap-s2); }
+.tcd .tcd-load-bar { height: 4px; border-radius: 2px; background: var(--ap-fill-strong); overflow: hidden; }
+.tcd .tcd-load-fill { width: var(--tcd-load, 0%); height: 100%; border-radius: inherit; background: var(--ap-label-2); }
+.tcd .tcd-load-label { font: var(--ap-subhead); color: var(--ap-label-2); }
+.tcd .tcd-today.is-over .tcd-load-fill { background: var(--ap-bad); }
+.tcd .tcd-today.is-over .tcd-load-label { color: var(--tcd-bad-text); font-weight: 600; }
+
+.tcd .tcd-board-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: var(--ap-s3); min-height: 44px; padding: 6px var(--ap-s4) 6px var(--ap-s3); position: relative; cursor: pointer; }
+/* Separators start under the text, as in iOS lists, never across the tile column. */
+.tcd .tcd-board-row + .tcd-board-row::before { content: ""; position: absolute; top: 0; right: 0; left: calc(var(--ap-s3) + 44px + var(--ap-s3)); border-top: 0.5px solid var(--ap-sep); }
+@media (hover: hover) { .tcd .tcd-board-row:hover { background: var(--ap-fill); } }
+.tcd .tcd-board-row:active { background: var(--ap-fill-strong); }
+.tcd .tcd-board-row:focus-visible { outline: 2px solid var(--ap-accent); outline-offset: -2px; }
+.tcd .tcd-flap {
+	justify-self: start; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 26px; padding: 0 4px; box-sizing: border-box;
+	border-radius: 6px; font: 600 12px/1 var(--ap-font-round); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; white-space: nowrap;
+	color: var(--ap-label-3);
+}
+/* Time today sits on a split-flap tile: ink face, page-coloured figures, the upper half a shade lighter. */
+.tcd .tcd-board-row.is-now .tcd-flap {
+	color: var(--ap-page); background-color: var(--ap-label);
+	background-image: linear-gradient(to bottom, color-mix(in srgb, var(--ap-page) 12%, transparent) 50%, transparent 50%);
+	font-size: 13px;
+}
+.tcd .tcd-board-row.is-chase .tcd-flap { color: var(--ap-label-2); box-shadow: inset 0 0 0 1px var(--ap-label-3); font-size: 11px; }
+.tcd .tcd-board-main { display: grid; gap: 1px; min-width: 0; }
+.tcd .tcd-board-title { font: var(--ap-body); color: var(--ap-label); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tcd .tcd-board-sub { font: var(--ap-subhead); color: var(--ap-label-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tcd .tcd-board-status { font: var(--ap-subhead); color: var(--ap-label-2); white-space: nowrap; }
+.tcd .tcd-board-row.is-late .tcd-board-status { color: var(--tcd-bad-text); font-weight: 600; }
+.tcd .tcd-board-hint { padding: var(--ap-s3) var(--ap-s4); font: var(--ap-callout); color: var(--ap-label-2); }
+.tcd .tcd-today-foot { padding: 6px var(--ap-s4) 0; font: var(--ap-caption); color: var(--ap-label-2); }
+
+/* Not-ready panel: the button that fixes it, then the sample as a second way in */
+.tcd .tcd-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ap-s2); margin-top: var(--ap-s2); }
+.tcd .tcd-empty-actions .tcd-sample { margin-top: 0; }

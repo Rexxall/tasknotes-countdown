@@ -6,11 +6,12 @@ import { Strings, langFrom } from './i18n';
 import { TaskIndex, arrange, sidebarItems, type Arranged } from './model';
 import type { PlanOptions } from './plan';
 import { renderEmpty, renderSections } from './render';
+import { planToday, type TodayPlan } from './today';
 import { SAMPLE_FOLDER, planSampleWrites, sampleFiles } from './sample';
 import { drawCard } from './share';
 import type { CountdownItem } from './core';
 import { CountdownSidebar, SIDEBAR_TYPE } from './sidebar';
-import { TASK_EVENTS, access, completedStatuses, settingsSnapshot, viewsFolder, type TaskNotesApi } from './tasknotes';
+import { TASK_EVENTS, access, completedStatuses, settingsSnapshot, viewsFolder, type Access, type TaskNotesApi } from './tasknotes';
 
 export interface Settings {
 	tags: string;
@@ -45,6 +46,8 @@ export default class TaskNotesCountdown extends Plugin {
 	private connectedTo: TaskNotesApi | null = null;
 	private refs: Array<{ ref: EventRef; off: (ref: EventRef) => void }> = [];
 	private refreshSoon = debounce(() => void this.reload(), 250, true);
+	/** Runs only while a panel says TaskNotes is not there, so turning it on shows up within seconds. */
+	private watchTimer: number | null = null;
 
 	// Startup stays light: settings and registrations. Tasks are read once TaskNotes is ready.
 	async onload(): Promise<void> {
@@ -97,7 +100,57 @@ export default class TaskNotesCountdown extends Plugin {
 	}
 
 	onunload(): void {
+		this.stopWatching();
 		this.disconnect();
+	}
+
+	/** A panel is showing "TaskNotes is not there": look again every two seconds until it is. */
+	watchForTaskNotes(): void {
+		if (this.watchTimer !== null) return;
+		this.watchTimer = window.setInterval(() => {
+			const found = access(this.app);
+			if (found.state !== 'ready') return;
+			this.stopWatching();
+			this.connect(found.api);
+		}, 2000);
+		this.registerInterval(this.watchTimer);
+	}
+
+	private stopWatching(): void {
+		if (this.watchTimer === null) return;
+		window.clearInterval(this.watchTimer);
+		this.watchTimer = null;
+	}
+
+	/** What a panel shows when TaskNotes is missing, off or too old, with the one button that fixes it. */
+	renderNotReady(parent: HTMLElement, state: Exclude<Access['state'], 'ready'>, withSample: boolean): void {
+		const s = this.strings();
+		this.watchForTaskNotes();
+		const title = state === 'missing' ? 'missingTitle' : state === 'off' ? 'offTitle' : 'oldTitle';
+		const text = state === 'missing' ? 'missingText' : state === 'off' ? 'offText' : 'oldText';
+		const empty = renderEmpty(parent, 'plug-zap', s.t(title), s.t(text));
+		const actions = empty.createDiv({ cls: 'tcd-empty-actions' });
+		const fix = actions.createEl('button', { cls: 'mod-cta', text: s.t(state === 'missing' ? 'installTaskNotes' : 'openPlugins') });
+		fix.addEventListener('click', () => {
+			if (state === 'missing') window.open('obsidian://show-plugin?id=tasknotes');
+			else this.openCommunityPlugins();
+		});
+		if (withSample) {
+			const sample = actions.createEl('button', { cls: 'tcd-sample', text: s.t('sampleTry') });
+			sample.addEventListener('click', () => this.offerSampleTasks());
+		}
+	}
+
+	private openCommunityPlugins(): void {
+		const setting = (this.app as unknown as { setting?: { open(): void; openTabById(id: string): unknown } }).setting;
+		if (!setting) return;
+		setting.open();
+		setting.openTabById('community-plugins');
+	}
+
+	/** Today across every listed deadline: what to work on first and which deadline will not fit. */
+	today(main: CountdownItem[], now: Date): TodayPlan {
+		return planToday(main, { now, minutesPerDay: Math.max(15, Math.round(this.settings.hoursPerDay * 60)), bufferDays: Math.max(0, this.settings.bufferDays) });
 	}
 
 	strings(): Strings {
@@ -107,6 +160,7 @@ export default class TaskNotesCountdown extends Plugin {
 	/** Subscribes once to the TaskNotes events that can change a deadline. */
 	connect(api: TaskNotesApi): void {
 		if (this.connectedTo === api) return;
+		this.stopWatching();
 		this.disconnect();
 		this.connectedTo = api;
 		for (const name of TASK_EVENTS) this.refs.push({ ref: api.events.on(name, () => this.refreshSoon()), off: r => api.events.off(r) });
@@ -373,7 +427,7 @@ class CountdownBlock extends MarkdownRenderChild {
 		const strings = this.plugin.strings();
 		if (!this.plugin.index.loaded) {
 			const found = access(this.plugin.app);
-			if (found.state !== 'ready') renderEmpty(el, 'plug-zap', strings.t(found.state === 'off' ? 'offTitle' : 'oldTitle'), strings.t(found.state === 'off' ? 'offText' : 'oldText'));
+			if (found.state !== 'ready') this.plugin.renderNotReady(el, found.state, false);
 			return;
 		}
 		const now = new Date();
