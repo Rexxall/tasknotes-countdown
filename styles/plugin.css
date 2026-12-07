@@ -155,3 +155,7 @@
 /* Not-ready panel: the button that fixes it, then the sample as a second way in */
 .tcd .tcd-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ap-s2); margin-top: var(--ap-s2); }
 .tcd .tcd-empty-actions .tcd-sample { margin-top: 0; }
+
+/* Under a list cut at the limit: how many more, and the base that shows them all */
+.tcd button.tcd-list-more { display: block; margin: var(--ap-s2) 0 0; padding: 0 var(--ap-s4); min-height: 44px; width: 100%; text-align: start; background: none; box-shadow: none; font: var(--ap-callout); color: var(--ap-label-2); cursor: pointer; }
+@media (hover: hover) { .tcd button.tcd-list-more:hover { color: var(--ap-label); } }

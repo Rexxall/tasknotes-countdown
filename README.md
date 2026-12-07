@@ -36,7 +36,8 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
   <img src="docs/screenshots/countdown-light.png" width="100%" alt="The Countdown base with the Next deadlines sidebar beside it.">
 </picture>
 
-- **Work left and the pace it needs.** Under the nearest deadline: steps left, hours left and how much a day that means. It turns orange (*Tight*) when the pace is more than the hours you said you can give.
+- **Today, across every deadline.** At the top of the sidebar and the Countdown view: what to work on first today and for how long, earliest finish day first, and the first piece of work that cannot fit, with how many hours it is short. One line says how many hours a day would finish everything on time, against the hours you have. Each deadline's own pace can look fine while together they need more than the day has; this is where you see it. Waiting steps follow as *Chase* rows. Nothing is moved or rescheduled: it is worked out again from your estimates every time you look.
+- **Work left and the pace it needs.** Under the nearest deadline: steps left, hours left and how much a day that means. When a deadline's own estimate is larger than its steps' estimates, the rest counts as work not split into steps yet, so nothing is dropped or counted twice. It turns orange (*Tight*) when the pace is more than the hours you said you can give.
 - **When each step must start.** Every open subtask gets a latest start day: its due date, minus a buffer, minus the days its remaining work needs. Steps that should start today, or should already have started, are marked.
 - **Waiting on others.** Steps marked as waiting (a context, tag or status; `waiting` by default), such as a reply from the landlord, get their own list with how many days you have been waiting, so you know whom to chase.
 - **How much time is gone.** A thin bar from the start (the scheduled date, or the day the task was created) to the deadline: *71% of the time gone*.
@@ -83,7 +84,7 @@ Both lines are optional; without them the block uses the sidebar's tags and show
 | Highlight within days | 3 | Closer deadlines turn orange. Bases views have their own option. |
 | Show the next deadline in the status bar | on | Click it to open the sidebar. |
 | Serif numbers | on | The big countdown number in a serif italic. |
-| Hours a day for deadlines | 3 | Used for the pace and the start days. |
+| Hours a day for deadlines | 3 | Used for Today, the pace and the start days. |
 | Buffer days | 1 | Each step is planned to finish this many days early. |
 | Waiting marker | `waiting` | A context, tag or status that means you are waiting on someone. |
 
@@ -101,7 +102,7 @@ No network requests. Nothing leaves your vault. The plugin writes only three kin
 <details>
 <summary><b>How it reads TaskNotes</b></summary>
 
-The sidebar, status bar, note blocks and plans use the [TaskNotes runtime API](https://github.com/callumalpass/tasknotes/blob/main/docs/javascript-api.md) (`apiVersion` 1): `tasks.list` (one call per change, shared by every view), `catalog.statuses`, `settings.snapshot`, and the task and lifecycle events. Subtask links are resolved with Obsidian's link resolver. It checks the version and capabilities first and shows a notice instead of failing when TaskNotes is off or too old. The Bases view reads note properties through Bases itself, so its countdown keeps working while TaskNotes is disabled; plans and waiting lists need TaskNotes.
+The sidebar, status bar, note blocks and plans use the [TaskNotes runtime API](https://github.com/callumalpass/tasknotes/blob/main/docs/javascript-api.md) (`apiVersion` 1): `tasks.list` (one call per change, shared by every view), `catalog.statuses`, `settings.snapshot`, and the task and lifecycle events. Subtask links are resolved with Obsidian's link resolver. It checks the version and capabilities first and shows a notice instead of failing when TaskNotes is missing, off or too old, with a button to install or turn it on; the panel picks TaskNotes up within a few seconds of it being turned on. The Bases view reads note properties through Bases itself, so its countdown keeps working while TaskNotes is disabled; plans and waiting lists need TaskNotes.
 
 </details>
 

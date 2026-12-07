@@ -86,6 +86,12 @@ export class CountdownSidebar extends ItemView {
 			{ label: strings.t('justFinished'), items: finished },
 		];
 		renderSections(body, sections.filter(x => x.items.length > 0), o);
+		// The list stops at the setting's limit; say how many more there are and where they all are.
+		const hidden = main.length - items.length;
+		if (hidden > 0) {
+			const more = body.createEl('button', { cls: 'tcd-list-more', text: `${strings.moreJobs(hidden)} · ${strings.t('openBase')}` });
+			more.addEventListener('click', () => void this.plugin.openCountdownBase());
+		}
 	}
 
 	/** One way out of an empty panel: made-up dated notes, after a confirm. */
