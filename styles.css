@@ -667,6 +667,14 @@
 .tcd button.tcd-list-more { display: block; margin: var(--ap-s2) 0 0; padding: 0 var(--ap-s4); min-height: 44px; width: 100%; text-align: start; background: none; box-shadow: none; font: var(--ap-callout); color: var(--ap-label-2); cursor: pointer; }
 @media (hover: hover) { .tcd button.tcd-list-more:hover { color: var(--ap-label); } }
 
+/* Small labels stay readable: the kit's 10px caption is too small for dates and start days */
+.tcd .tcd-step-when, .tcd .tcd-time-label, .tcd .tcd-today-foot { font-size: 12px; line-height: 16px; }
+/* No single character left alone on the pace line's last row */
+.tcd .tcd-pace > span { text-wrap-style: pretty; }
+/* Touch: icon buttons get a 44 px target */
+.is-mobile .tcd .clickable-icon.tcd-share, .is-mobile .tcd .clickable-icon.tcd-open-base { min-width: 44px; min-height: 44px; }
+.is-mobile .tcd .tcd-share { top: 0; right: 0; }
+
 /* ==========================================================================
    Signature layer, shared by the plugins (same file in every repo).
    1. Serif numbers: one number per panel, in Didot italic. The plugin puts
