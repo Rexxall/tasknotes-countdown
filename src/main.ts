@@ -32,7 +32,7 @@ type SettingKey = keyof Settings;
 const EXAMPLE_TAGS = ['exam', 'application'].join(', ');
 const DEFAULT_WAITING = ['waiting'].join('');
 
-export const DEFAULT_SETTINGS: Settings = { tags: '', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: DEFAULT_WAITING, statusBar: true, serifNumbers: true, look: 'standard' };
+export const DEFAULT_SETTINGS: Settings = { tags: '', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: DEFAULT_WAITING, statusBar: true, serifNumbers: false, look: 'standard' };
 
 export const BLOCK = 'tasknotes-countdown';
 

@@ -3,7 +3,7 @@
 ## 0.4.0
 
 - **Try it with sample tasks**: an empty panel (or the command *Create sample tasks*) writes a few made-up notes dated from today into `Countdown sample/` after one confirm, and opens their countdown. Existing files are never overwritten. With TaskNotes, one deadline has two estimated steps so the hours plan shows.
-- The big countdown number is set in a high-contrast serif italic (Didot, falling back to Georgia). Turn it off with *Serif numbers* in settings.
+- **Serif numbers** in settings: sets the big countdown number in a high-contrast serif italic (Didot, falling back to Georgia). Off by default.
 - **Look** in settings: *Standard* or *Journal*. Journal sets the panel on paper with a serif title, small-caps section labels with two short red strokes and a figure number; buttons and bars keep your theme's accent colour.
 - Dialogs set their own text colour so dark themes keep them readable, the chosen option in a segmented control stands out in dark themes, and the plan line is separated by space instead of a rule.
 
