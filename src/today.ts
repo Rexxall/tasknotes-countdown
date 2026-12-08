@@ -81,6 +81,11 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	return { capacity, need, jobs, unestimated };
 }
 
+/** Today shows only once at least one piece of work has an estimate; before that there is nothing to plan. */
+export function showsToday(plan: TodayPlan): boolean {
+	return plan.jobs.length > 0;
+}
+
 /**
  * Rows worth showing in a narrow panel, earliest first: everything that gets time today, the first job
  * that will not fit (the rest only follow from it), then the next ones up to `limit`.

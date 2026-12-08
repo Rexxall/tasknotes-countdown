@@ -1,7 +1,7 @@
 import { setIcon } from 'obsidian';
 import type { CountdownItem, Tone } from './core';
 import type { Plan } from './plan';
-import { visibleJobs, type TodayPlan } from './today';
+import { showsToday, visibleJobs, type TodayPlan } from './today';
 import type { Strings } from './i18n';
 
 export interface Section {
@@ -138,34 +138,30 @@ export function renderEmpty(parent: HTMLElement, icon: string, title: string, te
 /**
  * Today, as a departure board: one row per piece of work, earliest finish day first. The tile on the
  * left is the time it gets today; the right column says whether it is on time or how much it is short.
- * The first three waiting tasks follow as "chase" rows. Returns false when there is nothing to show.
+ * The first three waiting tasks follow as "chase" rows. Nothing is drawn, and false returned, until at
+ * least one piece of work has an estimate: without estimates there is nothing to plan.
  */
 export function renderToday(parent: HTMLElement, plan: TodayPlan, waiting: CountdownItem[], o: RenderOptions, limit = 5): boolean {
 	const s = o.strings;
+	if (!showsToday(plan)) return false;
 	const rows = visibleJobs(plan, limit);
-	if (rows.length === 0 && waiting.length === 0 && plan.unestimated === 0) return false;
 	const over = plan.need > plan.capacity;
 	const wrap = parent.createDiv({ cls: ['ap-section', 'tcd-section', 'tcd-today', over ? 'is-over' : ''].filter(Boolean) });
 	const head = wrap.createDiv({ cls: 'ap-section-title tcd-section-title tcd-today-head' });
 	head.createSpan({ text: s.t('todayTitle') });
 
-	if (plan.jobs.length) {
-		const load = wrap.createDiv({ cls: 'tcd-load' });
-		const ratio = Math.min(1, plan.need / plan.capacity);
-		const bar = load.createDiv({ cls: 'tcd-load-bar', attr: { role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(plan.capacity), 'aria-valuenow': String(plan.need), 'aria-label': s.need(plan.need, plan.capacity) } });
-		bar.createDiv({ cls: 'tcd-load-fill' }).setCssProps({ '--tcd-load': `${(ratio * 100).toFixed(1)}%` });
-		load.createDiv({ cls: 'tcd-load-label', text: s.need(plan.need, plan.capacity) });
-	}
+	const load = wrap.createDiv({ cls: 'tcd-load' });
+	const ratio = Math.min(1, plan.need / plan.capacity);
+	const bar = load.createDiv({ cls: 'tcd-load-bar', attr: { role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(plan.capacity), 'aria-valuenow': String(plan.need), 'aria-label': s.need(plan.need, plan.capacity) } });
+	bar.createDiv({ cls: 'tcd-load-fill' }).setCssProps({ '--tcd-load': `${(ratio * 100).toFixed(1)}%` });
+	load.createDiv({ cls: 'tcd-load-label', text: s.need(plan.need, plan.capacity) });
 
 	const group = wrap.createDiv({ cls: 'ap-group tcd-board' });
-	if (rows.length === 0 && waiting.length === 0) {
-		group.createDiv({ cls: 'tcd-board-hint', text: s.t('noEstimates') });
-	}
 	for (const job of rows) {
 		const late = job.slack < 0;
 		const row = group.createDiv({ cls: ['tcd-board-row', job.today > 0 ? 'is-now' : '', late ? 'is-late' : ''].filter(Boolean) });
 		boardLink(row, job.path, s.todayRow(job.title, job.today, job.slack), o);
-		row.createSpan({ cls: 'tcd-flap ap-num', text: job.today > 0 ? s.flap(job.today) : '–', attr: { 'aria-hidden': 'true' } });
+		row.createSpan({ cls: 'tcd-flap ap-num', text: job.today > 0 ? s.flap(job.today) : s.t('notToday'), attr: { 'aria-hidden': 'true' } });
 		const main = row.createDiv({ cls: 'tcd-board-main' });
 		main.createDiv({ cls: 'tcd-board-title', text: job.title });
 		const sub = job.parentTitle ?? (job.unsplit ? s.t('unsplit') : '');
@@ -185,7 +181,7 @@ export function renderToday(parent: HTMLElement, plan: TodayPlan, waiting: Count
 	const notes: string[] = [];
 	const hidden = plan.jobs.length - rows.length;
 	if (hidden > 0) notes.push(s.moreJobs(hidden));
-	if (plan.unestimated > 0 && plan.jobs.length) notes.push(s.unestimated(plan.unestimated));
+	if (plan.unestimated > 0) notes.push(s.unestimated(plan.unestimated));
 	if (notes.length) wrap.createDiv({ cls: 'tcd-today-foot', text: notes.join(' · ') });
 	return true;
 }

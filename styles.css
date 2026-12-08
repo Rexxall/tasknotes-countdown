@@ -657,7 +657,6 @@
 .tcd .tcd-board-sub { font: var(--ap-subhead); color: var(--ap-label-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tcd .tcd-board-status { font: var(--ap-subhead); color: var(--ap-label-2); white-space: nowrap; }
 .tcd .tcd-board-row.is-late .tcd-board-status { color: var(--tcd-bad-text); font-weight: 600; }
-.tcd .tcd-board-hint { padding: var(--ap-s3) var(--ap-s4); font: var(--ap-callout); color: var(--ap-label-2); }
 .tcd .tcd-today-foot { padding: 6px var(--ap-s4) 0; font: var(--ap-caption); color: var(--ap-label-2); }
 
 /* Not-ready panel: the button that fixes it, then the sample as a second way in */

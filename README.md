@@ -36,8 +36,8 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
   <img src="docs/screenshots/countdown-light.png" width="100%" alt="The Countdown base with the Next deadlines sidebar beside it.">
 </picture>
 
-- **Today, across every deadline.** At the top of the sidebar and the Countdown view: what to work on first today and for how long, earliest finish day first, and the first piece of work that cannot fit, with how many hours it is short. One line says how many hours a day would finish everything on time, against the hours you have. Each deadline's own pace can look fine while together they need more than the day has; this is where you see it. Waiting steps follow as *Chase* rows. Nothing is moved or rescheduled: it is worked out again from your estimates every time you look.
-- **Work left and the pace it needs.** Under the nearest deadline: steps left, hours left and how much a day that means. When a deadline's own estimate is larger than its steps' estimates, the rest counts as work not split into steps yet, so nothing is dropped or counted twice. It turns orange (*Tight*) when the pace is more than the hours you said you can give.
+- **Today, across every deadline.** At the top of the sidebar and the Countdown view: what to work on first today and for how long, earliest finish day first, and the first piece of work that cannot fit, with how many hours it is short. One line says how many hours a day would finish everything on time, against the hours you have. Each deadline's own pace can look fine while together they need more than the day has; this is where you see it. Work that gets no time today is marked *Later*; waiting steps follow as *Chase* rows. Nothing is moved or rescheduled: it is worked out again from your estimates every time you look. Today appears once at least one task has a time estimate.
+- **Work left and the pace it needs.** Under the nearest deadline: steps left, hours left and how much a day that means. Hours left are what the steps' estimates add up to; turn on *Count the deadline’s own estimate if larger* to count a larger estimate on the deadline itself, with the rest shown as work not split into steps yet. It turns orange (*Tight*) when the pace is more than the hours you said you can give.
 - **When each step must start.** Every open subtask gets a latest start day: its due date, minus a buffer, minus the days its remaining work needs. Steps that should start today, or should already have started, are marked.
 - **Waiting on others.** Steps marked as waiting (a context, tag or status; `waiting` by default), such as a reply from the landlord, get their own list with how many days you have been waiting, so you know whom to chase.
 - **How much time is gone.** A thin bar from the start (the scheduled date, or the day the task was created) to the deadline: *71% of the time gone*.
@@ -87,6 +87,7 @@ Both lines are optional; without them the block uses the sidebar's tags and show
 | Hours a day for deadlines | 3 | Used for Today, the pace and the start days. |
 | Buffer days | 1 | Each step is planned to finish this many days early. |
 | Waiting marker | `waiting` | A context, tag or status that means you are waiting on someone. |
+| Count the deadline’s own estimate if larger | off | On: when a deadline's own estimate is larger than its steps' estimates, the difference is added, so the hours on the card and in Today go up. |
 
 </details>
 
