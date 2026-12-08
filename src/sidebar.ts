@@ -1,6 +1,6 @@
 import { ItemView, Keymap, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { parseTagList, pickHero } from './core';
-import { renderEmpty, renderHero, renderSections, type RenderOptions, type Section } from './render';
+import { renderEmpty, renderHero, renderSections, renderToday, type RenderOptions, type Section } from './render';
 import { recentlyFinished } from './model';
 import { access } from './tasknotes';
 import type TaskNotesCountdown from './main';
@@ -57,7 +57,7 @@ export class CountdownSidebar extends ItemView {
 		body.empty();
 		const found = access(this.app);
 		if (found.state !== 'ready') {
-			this.sampleButton(renderEmpty(body, 'plug-zap', strings.t(found.state === 'off' ? 'offTitle' : 'oldTitle'), strings.t(found.state === 'off' ? 'offText' : 'oldText')));
+			this.plugin.renderNotReady(body, found.state, true);
 			return;
 		}
 		if (!this.plugin.index.loaded) return;
@@ -73,16 +73,25 @@ export class CountdownSidebar extends ItemView {
 			return;
 		}
 		const o: RenderOptions = { strings, now, open: (path, evt) => void this.app.workspace.openLinkText(path, '', Keymap.isModEvent(evt)) };
+		// Today first: it plans across every deadline, not only the ones that fit the list. Waiting steps are its chase rows.
+		const today = this.plugin.today(main, now);
+		const boarded = renderToday(body, today, waiting, o);
 		const hero = pickHero(items);
-		if (hero) renderHero(body, hero, o, () => void this.plugin.share(hero));
+		if (hero) renderHero(body, hero, o, () => void this.plugin.share(hero), today.jobs.length === 0);
 		const rest = items.filter(i => i !== hero);
 		const sections: Section[] = [
 			{ label: strings.band('overdue'), items: rest.filter(i => i.countdown.band === 'overdue') },
-			{ label: strings.t('waitingSection'), items: waiting },
+			{ label: strings.t('waitingSection'), items: boarded ? waiting.slice(3) : waiting },
 			{ label: strings.t(hero ? 'after' : 'sidebarTitle'), items: rest.filter(i => i.countdown.band !== 'overdue') },
 			{ label: strings.t('justFinished'), items: finished },
 		];
 		renderSections(body, sections.filter(x => x.items.length > 0), o);
+		// The list stops at the setting's limit; say how many more there are and where they all are.
+		const hidden = main.length - items.length;
+		if (hidden > 0) {
+			const more = body.createEl('button', { cls: 'tcd-list-more', text: `${strings.moreJobs(hidden)} · ${strings.t('openBase')}` });
+			more.addEventListener('click', () => void this.plugin.openCountdownBase());
+		}
 	}
 
 	/** One way out of an empty panel: made-up dated notes, after a confirm. */

@@ -13,6 +13,8 @@ export interface PlanOptions {
 	defaultStatus: string;
 	/** Context, tag or status that marks "waiting on someone else". */
 	waitingMarker: string;
+	/** Count the deadline's own estimate when it is larger than its steps' estimates together. Off by default. */
+	largerEstimate?: boolean;
 }
 
 export type StepState = 'done' | 'waiting' | 'started' | 'start-now' | 'late' | 'later';
@@ -23,6 +25,8 @@ export interface Step {
 	state: StepState;
 	/** Latest day to start and still finish before the step's (or parent's) due date. */
 	startBy: Date | null;
+	/** Day the step is planned to be finished: its due date (or the parent's) minus the buffer. */
+	finishBy: Date | null;
 	/** Whole days this step has been waiting, for waiting steps. */
 	waitingDays: number | null;
 	remainingMinutes: number;
@@ -32,8 +36,13 @@ export interface Plan {
 	steps: Step[];
 	doneSteps: number;
 	openSteps: number;
-	/** Work left: open steps' estimates minus time already tracked. 0 when nothing is estimated. */
+	/**
+	 * Work left: open steps' estimates minus time already tracked (the deadline's own estimate when it has
+	 * no steps). With `largerEstimate`, the deadline's own estimate when that is larger. 0 when nothing is estimated.
+	 */
 	remainingMinutes: number;
+	/** With `largerEstimate`: the deadline's own estimate beyond what its steps cover, work not split into steps yet. */
+	unsplitMinutes: number;
 	/** remainingMinutes spread over the days left (today counts as one day). */
 	minutesPerDay: number;
 	/** More work a day than the user said they can give. */
@@ -111,7 +120,7 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 		const remaining = remainingOf(parent);
 		if (remaining === 0) return null;
 		const perDay = Math.ceil(remaining / daysLeft);
-		return { steps: [], doneSteps: 0, openSteps: 0, remainingMinutes: remaining, minutesPerDay: perDay, tight: perDay > o.minutesPerDay };
+		return { steps: [], doneSteps: 0, openSteps: 0, remainingMinutes: remaining, unsplitMinutes: remaining, minutesPerDay: perDay, tight: perDay > o.minutesPerDay };
 	}
 
 	const steps: Step[] = kids.map(t => {
@@ -119,8 +128,10 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 		const remaining = done ? 0 : remainingOf(t);
 		const due = parseDue(t.due) ?? parentDue;
 		let startBy: Date | null = null;
+		let finishBy: Date | null = null;
 		if (!done && due) {
 			const workDays = remaining > 0 ? Math.ceil(remaining / Math.max(1, o.minutesPerDay)) : 1;
+			finishBy = new Date(due.at.getFullYear(), due.at.getMonth(), due.at.getDate() - o.bufferDays);
 			startBy = new Date(due.at.getFullYear(), due.at.getMonth(), due.at.getDate() - o.bufferDays - (workDays - 1));
 		}
 		const waiting = !done && isWaiting(t, o.waitingMarker);
@@ -132,18 +143,23 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 		else if (startBy && startBy.getTime() < today.getTime()) state = 'late';
 		else if (startBy && startBy.getTime() === today.getTime()) state = 'start-now';
 		else state = 'later';
-		return { path: t.path, title: t.title?.trim() || t.path.replace(/^.*\//, '').replace(/\.md$/i, ''), state, startBy, waitingDays: waiting ? waitingDaysOf(t, o.now) : null, remainingMinutes: remaining };
+		return { path: t.path, title: t.title?.trim() || t.path.replace(/^.*\//, '').replace(/\.md$/i, ''), state, startBy, finishBy, waitingDays: waiting ? waitingDaysOf(t, o.now) : null, remainingMinutes: remaining };
 	});
 
 	const order: Record<StepState, number> = { late: 0, 'start-now': 1, waiting: 2, started: 3, later: 4, done: 5 };
 	steps.sort((a, b) => order[a.state] - order[b.state] || (a.startBy?.getTime() ?? Infinity) - (b.startBy?.getTime() ?? Infinity) || a.title.localeCompare(b.title));
-	const remaining = steps.reduce((n, s) => n + s.remainingMinutes, 0);
+	const inSteps = steps.reduce((n, s) => n + s.remainingMinutes, 0);
+	// By default the steps are the plan, as before 0.5. With largerEstimate, a deadline estimated at 15 h
+	// with 7 h of estimated steps still has 8 h nobody has split out yet: the larger of the two counts.
+	const unsplit = o.largerEstimate ? Math.max(0, remainingOf(parent) - inSteps) : 0;
+	const remaining = inSteps + unsplit;
 	const perDay = Math.ceil(remaining / daysLeft);
 	return {
 		steps,
 		doneSteps: steps.filter(s => s.state === 'done').length,
 		openSteps: steps.filter(s => s.state !== 'done').length,
 		remainingMinutes: remaining,
+		unsplitMinutes: unsplit,
 		minutesPerDay: perDay,
 		tight: remaining > 0 && perDay > o.minutesPerDay,
 	};

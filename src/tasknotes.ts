@@ -21,17 +21,19 @@ export const TASK_EVENTS = [
 	'task.archived', 'task.unarchived', 'task.tags.changed', 'task.updated',
 ] as const;
 
-export type Access = { state: 'ready'; api: TaskNotesApi } | { state: 'off' } | { state: 'old' };
+/** ready: API there. off: installed but not running. missing: not installed. old: running without API v1. */
+export type Access = { state: 'ready'; api: TaskNotesApi } | { state: 'off' } | { state: 'missing' } | { state: 'old' };
 
 interface PluginRegistry {
 	getPlugin(id: string): { api?: unknown } | null;
+	manifests?: Record<string, unknown>;
 }
 
 /** Finds the TaskNotes runtime API and checks it is version 1 with what we need. */
 export function access(app: App): Access {
 	const registry = (app as unknown as { plugins?: PluginRegistry }).plugins;
 	const api = registry?.getPlugin('tasknotes')?.api as TaskNotesApi | undefined;
-	if (!api) return { state: 'off' };
+	if (!api) return registry?.manifests && !registry.manifests['tasknotes'] ? { state: 'missing' } : { state: 'off' };
 	if (api.apiVersion !== 1 || typeof api.hasCapability !== 'function') return { state: 'old' };
 	return REQUIRED.every(c => api.hasCapability(c)) ? { state: 'ready', api } : { state: 'old' };
 }

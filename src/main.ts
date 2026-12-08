@@ -6,11 +6,12 @@ import { Strings, langFrom } from './i18n';
 import { TaskIndex, arrange, sidebarItems, type Arranged } from './model';
 import type { PlanOptions } from './plan';
 import { renderEmpty, renderSections } from './render';
+import { planToday, type TodayPlan } from './today';
 import { SAMPLE_FOLDER, planSampleWrites, sampleFiles } from './sample';
 import { drawCard } from './share';
 import type { CountdownItem } from './core';
 import { CountdownSidebar, SIDEBAR_TYPE } from './sidebar';
-import { TASK_EVENTS, access, completedStatuses, settingsSnapshot, viewsFolder, type TaskNotesApi } from './tasknotes';
+import { TASK_EVENTS, access, completedStatuses, settingsSnapshot, viewsFolder, type Access, type TaskNotesApi } from './tasknotes';
 
 export interface Settings {
 	tags: string;
@@ -20,6 +21,8 @@ export interface Settings {
 	bufferDays: number;
 	waitingMarker: string;
 	statusBar: boolean;
+	/** Count a deadline's own estimate when it is larger than its steps' estimates together. */
+	largerEstimate: boolean;
 	/** The big countdown number in a high-contrast serif italic. */
 	serifNumbers: boolean;
 	/** Look of the panels: the standard one, or the journal look (paper, serif title, figure number). */
@@ -32,7 +35,7 @@ type SettingKey = keyof Settings;
 const EXAMPLE_TAGS = ['exam', 'application'].join(', ');
 const DEFAULT_WAITING = ['waiting'].join('');
 
-export const DEFAULT_SETTINGS: Settings = { tags: '', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: DEFAULT_WAITING, statusBar: true, serifNumbers: false, look: 'standard' };
+export const DEFAULT_SETTINGS: Settings = { tags: '', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: DEFAULT_WAITING, statusBar: true, largerEstimate: false, serifNumbers: false, look: 'standard' };
 
 export const BLOCK = 'tasknotes-countdown';
 
@@ -45,6 +48,8 @@ export default class TaskNotesCountdown extends Plugin {
 	private connectedTo: TaskNotesApi | null = null;
 	private refs: Array<{ ref: EventRef; off: (ref: EventRef) => void }> = [];
 	private refreshSoon = debounce(() => void this.reload(), 250, true);
+	/** Runs only while a panel says TaskNotes is not there, so turning it on shows up within seconds. */
+	private watchTimer: number | null = null;
 
 	// Startup stays light: settings and registrations. Tasks are read once TaskNotes is ready.
 	async onload(): Promise<void> {
@@ -97,7 +102,57 @@ export default class TaskNotesCountdown extends Plugin {
 	}
 
 	onunload(): void {
+		this.stopWatching();
 		this.disconnect();
+	}
+
+	/** A panel is showing "TaskNotes is not there": look again every two seconds until it is. */
+	watchForTaskNotes(): void {
+		if (this.watchTimer !== null) return;
+		this.watchTimer = window.setInterval(() => {
+			const found = access(this.app);
+			if (found.state !== 'ready') return;
+			this.stopWatching();
+			this.connect(found.api);
+		}, 2000);
+		this.registerInterval(this.watchTimer);
+	}
+
+	private stopWatching(): void {
+		if (this.watchTimer === null) return;
+		window.clearInterval(this.watchTimer);
+		this.watchTimer = null;
+	}
+
+	/** What a panel shows when TaskNotes is missing, off or too old, with the one button that fixes it. */
+	renderNotReady(parent: HTMLElement, state: Exclude<Access['state'], 'ready'>, withSample: boolean): void {
+		const s = this.strings();
+		this.watchForTaskNotes();
+		const title = state === 'missing' ? 'missingTitle' : state === 'off' ? 'offTitle' : 'oldTitle';
+		const text = state === 'missing' ? 'missingText' : state === 'off' ? 'offText' : 'oldText';
+		const empty = renderEmpty(parent, 'plug-zap', s.t(title), s.t(text));
+		const actions = empty.createDiv({ cls: 'tcd-empty-actions' });
+		const fix = actions.createEl('button', { cls: 'mod-cta', text: s.t(state === 'missing' ? 'installTaskNotes' : 'openPlugins') });
+		fix.addEventListener('click', () => {
+			if (state === 'missing') window.open('obsidian://show-plugin?id=tasknotes');
+			else this.openCommunityPlugins();
+		});
+		if (withSample) {
+			const sample = actions.createEl('button', { cls: 'tcd-sample', text: s.t('sampleTry') });
+			sample.addEventListener('click', () => this.offerSampleTasks());
+		}
+	}
+
+	private openCommunityPlugins(): void {
+		const setting = (this.app as unknown as { setting?: { open(): void; openTabById(id: string): unknown } }).setting;
+		if (!setting) return;
+		setting.open();
+		setting.openTabById('community-plugins');
+	}
+
+	/** Today across every listed deadline: what to work on first and which deadline will not fit. */
+	today(main: CountdownItem[], now: Date): TodayPlan {
+		return planToday(main, { now, minutesPerDay: Math.max(15, Math.round(this.settings.hoursPerDay * 60)), bufferDays: Math.max(0, this.settings.bufferDays) });
 	}
 
 	strings(): Strings {
@@ -107,6 +162,7 @@ export default class TaskNotesCountdown extends Plugin {
 	/** Subscribes once to the TaskNotes events that can change a deadline. */
 	connect(api: TaskNotesApi): void {
 		if (this.connectedTo === api) return;
+		this.stopWatching();
 		this.disconnect();
 		this.connectedTo = api;
 		for (const name of TASK_EVENTS) this.refs.push({ ref: api.events.on(name, () => this.refreshSoon()), off: r => api.events.off(r) });
@@ -174,6 +230,7 @@ export default class TaskNotesCountdown extends Plugin {
 			completed: this.completed(),
 			defaultStatus: typeof def === 'string' && def ? def : 'open',
 			waitingMarker: this.settings.waitingMarker,
+			largerEstimate: this.settings.largerEstimate,
 		};
 	}
 
@@ -373,7 +430,7 @@ class CountdownBlock extends MarkdownRenderChild {
 		const strings = this.plugin.strings();
 		if (!this.plugin.index.loaded) {
 			const found = access(this.plugin.app);
-			if (found.state !== 'ready') renderEmpty(el, 'plug-zap', strings.t(found.state === 'off' ? 'offTitle' : 'oldTitle'), strings.t(found.state === 'off' ? 'offText' : 'oldText'));
+			if (found.state !== 'ready') this.plugin.renderNotReady(el, found.state, false);
 			return;
 		}
 		const now = new Date();
@@ -418,6 +475,7 @@ class CountdownSettingTab extends PluginSettingTab {
 					{ name: s.t('setHours'), desc: s.t('setHoursDesc'), control: { type: 'number', key: 'hoursPerDay', min: 0.5, max: 16, step: 0.5, validate: v => (v >= 0.5 && v <= 16 ? undefined : s.t('hoursRange')) } },
 					{ name: s.t('setBuffer'), desc: s.t('setBufferDesc'), control: { type: 'number', key: 'bufferDays', min: 0, max: 30, step: 1, validate: v => (validWhole(v, 0, 30) ? undefined : s.t('wholeNumber')) } },
 					{ name: s.t('setWaiting'), desc: s.t('setWaitingDesc'), aliases: ['recommender', 'blocked'], control: { type: 'text', key: 'waitingMarker', placeholder: DEFAULT_WAITING } },
+					{ name: s.t('setLarger'), desc: s.t('setLargerDesc'), aliases: ['estimate', 'subtasks'], control: { type: 'toggle', key: 'largerEstimate' } },
 				],
 			},
 		];
@@ -431,7 +489,7 @@ class CountdownSettingTab extends PluginSettingTab {
 		const st = this.plugin.settings;
 		const k = key as SettingKey;
 		if (k === 'tags' || k === 'waitingMarker') st[k] = typeof value === 'string' ? value : '';
-		else if (k === 'statusBar' || k === 'serifNumbers') st[k] = value === true;
+		else if (k === 'statusBar' || k === 'serifNumbers' || k === 'largerEstimate') st[k] = value === true;
 		else if (k === 'look') st.look = value === 'journal' ? 'journal' : 'standard';
 		else if (typeof value === 'number' && Number.isFinite(value)) st[k] = value;
 		await this.plugin.saveSettings();
@@ -480,6 +538,10 @@ class CountdownSettingTab extends PluginSettingTab {
 		}));
 		new Setting(containerEl).setName(s.t('setWaiting')).setDesc(s.t('setWaitingDesc')).addText(t => t.setPlaceholder(DEFAULT_WAITING).setValue(st.waitingMarker).onChange(v => {
 			st.waitingMarker = v;
+			save();
+		}));
+		new Setting(containerEl).setName(s.t('setLarger')).setDesc(s.t('setLargerDesc')).addToggle(t => t.setValue(st.largerEstimate).onChange(v => {
+			st.largerEstimate = v;
 			save();
 		}));
 	}

@@ -51,7 +51,7 @@ timeEstimate: 45
 ---
 ```
 
-Estimates are in minutes. The plan subtracts tracked time. A matching context, tag or status can mark a step as waiting (default marker `waiting`).
+Estimates are in minutes. The plan subtracts tracked time. The sidebar and the Countdown view open with Today: open estimated work earliest finish day first, the minutes each piece gets today within *Hours a day for deadlines*, and the hours to spare or short for each; it stays hidden until some task has an estimate. Hours left are the steps' estimates added up, unless the setting *Count the deadline’s own estimate if larger* is on. A matching context, tag or status can mark a step as waiting (default marker `waiting`).
 
 **Daily note or dashboard.** You can insert this fence directly in an approved Markdown note. Open its Reading view to see the result.
 

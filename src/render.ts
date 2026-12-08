@@ -1,6 +1,7 @@
 import { setIcon } from 'obsidian';
 import type { CountdownItem, Tone } from './core';
 import type { Plan } from './plan';
+import { showsToday, visibleJobs, type TodayPlan } from './today';
 import type { Strings } from './i18n';
 
 export interface Section {
@@ -17,7 +18,8 @@ export interface RenderOptions {
 const TONE_CLASS: Record<Tone, string> = { normal: '', warn: 'is-warn', danger: 'is-danger', done: 'is-done' };
 
 /** The soonest deadline, large. */
-export function renderHero(parent: HTMLElement, item: CountdownItem, o: RenderOptions, share?: () => void): HTMLElement {
+/** `steps: false` when Today above already lists the steps. */
+export function renderHero(parent: HTMLElement, item: CountdownItem, o: RenderOptions, share?: () => void, steps = true): HTMLElement {
 	const s = o.strings;
 	const card = parent.createDiv({ cls: ['ap-card', 'tcd-hero', TONE_CLASS[item.countdown.tone]].filter(Boolean) });
 	if (share) {
@@ -40,12 +42,12 @@ export function renderHero(parent: HTMLElement, item: CountdownItem, o: RenderOp
 		bar.createDiv({ cls: 'tcd-time-fill' }).setCssProps({ '--tcd-elapsed': `${(item.elapsed * 100).toFixed(1)}%` });
 		time.createDiv({ cls: 'tcd-time-label ap-num', text: s.elapsed(item.elapsed) });
 	}
-	if (item.plan) renderPlan(card, item.plan, o);
+	if (item.plan) renderPlan(card, item.plan, o, steps);
 	return card;
 }
 
 /** "Can I make it?": work left and pace, then the open steps with when each must start. */
-function renderPlan(card: HTMLElement, plan: Plan, o: RenderOptions): void {
+function renderPlan(card: HTMLElement, plan: Plan, o: RenderOptions, withSteps: boolean): void {
 	const s = o.strings;
 	const pace = s.pace(plan);
 	if (pace.length) {
@@ -53,6 +55,7 @@ function renderPlan(card: HTMLElement, plan: Plan, o: RenderOptions): void {
 		if (plan.tight) line.createSpan({ cls: 'tcd-tight', text: s.t('tight') });
 		line.createSpan({ text: pace.join(' · ') });
 	}
+	if (!withSteps) return;
 	const allOpen = plan.steps.filter(st => st.state !== 'done');
 	const open = allOpen.slice(0, 5);
 	if (open.length === 0) return;
@@ -130,4 +133,66 @@ export function renderEmpty(parent: HTMLElement, icon: string, title: string, te
 	empty.createDiv({ cls: 'ap-empty-title', text: title });
 	empty.createDiv({ cls: 'ap-empty-text', text });
 	return empty;
+}
+
+/**
+ * Today, as a departure board: one row per piece of work, earliest finish day first. The tile on the
+ * left is the time it gets today; the right column says whether it is on time or how much it is short.
+ * The first three waiting tasks follow as "chase" rows. Nothing is drawn, and false returned, until at
+ * least one piece of work has an estimate: without estimates there is nothing to plan.
+ */
+export function renderToday(parent: HTMLElement, plan: TodayPlan, waiting: CountdownItem[], o: RenderOptions, limit = 5): boolean {
+	const s = o.strings;
+	if (!showsToday(plan)) return false;
+	const rows = visibleJobs(plan, limit);
+	const over = plan.need > plan.capacity;
+	const wrap = parent.createDiv({ cls: ['ap-section', 'tcd-section', 'tcd-today', over ? 'is-over' : ''].filter(Boolean) });
+	const head = wrap.createDiv({ cls: 'ap-section-title tcd-section-title tcd-today-head' });
+	head.createSpan({ text: s.t('todayTitle') });
+
+	const load = wrap.createDiv({ cls: 'tcd-load' });
+	const ratio = Math.min(1, plan.need / plan.capacity);
+	const bar = load.createDiv({ cls: 'tcd-load-bar', attr: { role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(plan.capacity), 'aria-valuenow': String(plan.need), 'aria-label': s.need(plan.need, plan.capacity) } });
+	bar.createDiv({ cls: 'tcd-load-fill' }).setCssProps({ '--tcd-load': `${(ratio * 100).toFixed(1)}%` });
+	load.createDiv({ cls: 'tcd-load-label', text: s.need(plan.need, plan.capacity) });
+
+	const group = wrap.createDiv({ cls: 'ap-group tcd-board' });
+	for (const job of rows) {
+		const late = job.slack < 0;
+		const row = group.createDiv({ cls: ['tcd-board-row', job.today > 0 ? 'is-now' : '', late ? 'is-late' : ''].filter(Boolean) });
+		boardLink(row, job.path, s.todayRow(job.title, job.today, job.slack), o);
+		row.createSpan({ cls: 'tcd-flap ap-num', text: job.today > 0 ? s.flap(job.today) : s.t('notToday'), attr: { 'aria-hidden': 'true' } });
+		const main = row.createDiv({ cls: 'tcd-board-main' });
+		main.createDiv({ cls: 'tcd-board-title', text: job.title });
+		const sub = job.parentTitle ?? (job.unsplit ? s.t('unsplit') : '');
+		if (sub) main.createDiv({ cls: 'tcd-board-sub', text: sub });
+		row.createSpan({ cls: 'tcd-board-status ap-num', text: s.slack(job.slack) });
+	}
+	for (const item of waiting.slice(0, 3)) {
+		const row = group.createDiv({ cls: 'tcd-board-row is-chase' });
+		const status = s.waiting(item.waitingDays);
+		boardLink(row, item.path, `${s.t('chase')}: ${item.title}, ${status}`, o);
+		row.createSpan({ cls: 'tcd-flap', text: s.t('chase'), attr: { 'aria-hidden': 'true' } });
+		const main = row.createDiv({ cls: 'tcd-board-main' });
+		main.createDiv({ cls: 'tcd-board-title', text: item.title });
+		if (item.parentTitle) main.createDiv({ cls: 'tcd-board-sub', text: item.parentTitle });
+		row.createSpan({ cls: 'tcd-board-status ap-num', text: status });
+	}
+	const notes: string[] = [];
+	const hidden = plan.jobs.length - rows.length;
+	if (hidden > 0) notes.push(s.moreJobs(hidden));
+	if (plan.unestimated > 0) notes.push(s.unestimated(plan.unestimated));
+	if (notes.length) wrap.createDiv({ cls: 'tcd-today-foot', text: notes.join(' · ') });
+	return true;
+}
+
+function boardLink(el: HTMLElement, path: string, label: string, o: RenderOptions): void {
+	el.setAttrs({ role: 'link', tabindex: '0', 'aria-label': label, 'data-path': path });
+	el.addEventListener('click', evt => o.open(path, evt));
+	el.addEventListener('keydown', evt => {
+		if (evt.key === 'Enter' || evt.key === ' ') {
+			evt.preventDefault();
+			o.open(path, evt);
+		}
+	});
 }

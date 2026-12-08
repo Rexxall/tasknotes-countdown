@@ -28,7 +28,7 @@ const W = {
 	address: { en: 'Change address online', zh: '网上改地址', ja: 'ネットで住所変更' },
 	library: { en: 'Return library books', zh: '还图书馆的书', ja: '図書館の本を返す' },
 	passport: { en: 'Renew passport', zh: '护照续期', ja: 'パスポート更新' },
-	body: { en: 'Made-up sample from TaskNotes Countdown. Delete the folder when you are done.', zh: 'TaskNotes Countdown 生成的虚构示例。看完可以删掉整个文件夹。', ja: 'TaskNotes Countdown が作った架空のサンプルです。不要になったらフォルダごと削除してください。' },
+	body: { en: 'Made-up sample from TaskNotes Countdown. When you are done, delete the notes marked sample: true.', zh: 'TaskNotes Countdown 生成的虚构示例。看完删掉标着 sample: true 的笔记即可。', ja: 'TaskNotes Countdown が作った架空のサンプルです。不要になったら sample: true の付いたノートを削除してください。' },
 	base: { en: 'Countdown sample', zh: '倒计时示例', ja: 'カウントダウンのサンプル' },
 } satisfies Record<string, Words>;
 
