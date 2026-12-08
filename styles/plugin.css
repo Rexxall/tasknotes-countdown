@@ -135,7 +135,7 @@
 .tcd .tcd-flap {
 	justify-self: start; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 26px; padding: 0 4px; box-sizing: border-box;
 	border-radius: 6px; font: 600 12px/1 var(--ap-font-round); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; white-space: nowrap;
-	color: var(--ap-label-3);
+	color: var(--ap-label-2);
 }
 /* Time today sits on a split-flap tile: ink face, page-coloured figures, the upper half a shade lighter. */
 .tcd .tcd-board-row.is-now .tcd-flap {
