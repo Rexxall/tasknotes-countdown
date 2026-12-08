@@ -83,7 +83,7 @@ Both lines are optional; without them the block uses the sidebar's tags and show
 | Tasks in the sidebar | 6 | |
 | Highlight within days | 3 | Closer deadlines turn orange. Bases views have their own option. |
 | Show the next deadline in the status bar | on | Click it to open the sidebar. |
-| Serif numbers | on | The big countdown number in a serif italic. |
+| Serif numbers | off | The big countdown number in a serif italic. |
 | Hours a day for deadlines | 3 | Used for Today, the pace and the start days. |
 | Buffer days | 1 | Each step is planned to finish this many days early. |
 | Waiting marker | `waiting` | A context, tag or status that means you are waiting on someone. |

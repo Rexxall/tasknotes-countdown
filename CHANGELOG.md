@@ -7,7 +7,7 @@
 - When TaskNotes is missing or off, the panel offers to install it or opens community plugins, and picks TaskNotes up within a few seconds of it being turned on (it used to wait up to a minute).
 - When the sidebar list stops at its limit, it says how many more there are and opens the countdown base.
 - **Try it with sample tasks**: an empty panel (or the command *Create sample tasks*) writes a few made-up notes dated from today into `Countdown sample/` after one confirm, and opens their countdown. Existing files are never overwritten. With TaskNotes, one deadline has two estimated steps so the hours plan shows.
-- The big countdown number is set in a high-contrast serif italic (Didot, falling back to Georgia). Turn it off with *Serif numbers* in settings.
+- **Serif numbers** in settings: sets the big countdown number in a high-contrast serif italic (Didot, falling back to Georgia). Off by default.
 - **Look** in settings: *Standard* or *Journal*. Journal sets the panel on paper with a serif title, small-caps section labels with two short red strokes and a figure number; buttons and bars keep your theme's accent colour.
 - Dialogs set their own text colour so dark themes keep them readable, the chosen option in a segmented control stands out in dark themes, and the plan line is separated by space instead of a rule.
 
