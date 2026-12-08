@@ -21,6 +21,8 @@ export interface Settings {
 	bufferDays: number;
 	waitingMarker: string;
 	statusBar: boolean;
+	/** Count a deadline's own estimate when it is larger than its steps' estimates together. */
+	largerEstimate: boolean;
 	/** The big countdown number in a high-contrast serif italic. */
 	serifNumbers: boolean;
 	/** Look of the panels: the standard one, or the journal look (paper, serif title, figure number). */
@@ -33,7 +35,7 @@ type SettingKey = keyof Settings;
 const EXAMPLE_TAGS = ['exam', 'application'].join(', ');
 const DEFAULT_WAITING = ['waiting'].join('');
 
-export const DEFAULT_SETTINGS: Settings = { tags: '', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: DEFAULT_WAITING, statusBar: true, serifNumbers: false, look: 'standard' };
+export const DEFAULT_SETTINGS: Settings = { tags: '', limit: 6, urgentDays: 3, hoursPerDay: 3, bufferDays: 1, waitingMarker: DEFAULT_WAITING, statusBar: true, largerEstimate: false, serifNumbers: false, look: 'standard' };
 
 export const BLOCK = 'tasknotes-countdown';
 
@@ -228,6 +230,7 @@ export default class TaskNotesCountdown extends Plugin {
 			completed: this.completed(),
 			defaultStatus: typeof def === 'string' && def ? def : 'open',
 			waitingMarker: this.settings.waitingMarker,
+			largerEstimate: this.settings.largerEstimate,
 		};
 	}
 
@@ -472,6 +475,7 @@ class CountdownSettingTab extends PluginSettingTab {
 					{ name: s.t('setHours'), desc: s.t('setHoursDesc'), control: { type: 'number', key: 'hoursPerDay', min: 0.5, max: 16, step: 0.5, validate: v => (v >= 0.5 && v <= 16 ? undefined : s.t('hoursRange')) } },
 					{ name: s.t('setBuffer'), desc: s.t('setBufferDesc'), control: { type: 'number', key: 'bufferDays', min: 0, max: 30, step: 1, validate: v => (validWhole(v, 0, 30) ? undefined : s.t('wholeNumber')) } },
 					{ name: s.t('setWaiting'), desc: s.t('setWaitingDesc'), aliases: ['recommender', 'blocked'], control: { type: 'text', key: 'waitingMarker', placeholder: DEFAULT_WAITING } },
+					{ name: s.t('setLarger'), desc: s.t('setLargerDesc'), aliases: ['estimate', 'subtasks'], control: { type: 'toggle', key: 'largerEstimate' } },
 				],
 			},
 		];
@@ -485,7 +489,7 @@ class CountdownSettingTab extends PluginSettingTab {
 		const st = this.plugin.settings;
 		const k = key as SettingKey;
 		if (k === 'tags' || k === 'waitingMarker') st[k] = typeof value === 'string' ? value : '';
-		else if (k === 'statusBar' || k === 'serifNumbers') st[k] = value === true;
+		else if (k === 'statusBar' || k === 'serifNumbers' || k === 'largerEstimate') st[k] = value === true;
 		else if (k === 'look') st.look = value === 'journal' ? 'journal' : 'standard';
 		else if (typeof value === 'number' && Number.isFinite(value)) st[k] = value;
 		await this.plugin.saveSettings();
@@ -534,6 +538,10 @@ class CountdownSettingTab extends PluginSettingTab {
 		}));
 		new Setting(containerEl).setName(s.t('setWaiting')).setDesc(s.t('setWaitingDesc')).addText(t => t.setPlaceholder(DEFAULT_WAITING).setValue(st.waitingMarker).onChange(v => {
 			st.waitingMarker = v;
+			save();
+		}));
+		new Setting(containerEl).setName(s.t('setLarger')).setDesc(s.t('setLargerDesc')).addToggle(t => t.setValue(st.largerEstimate).onChange(v => {
+			st.largerEstimate = v;
 			save();
 		}));
 	}

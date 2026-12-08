@@ -13,6 +13,8 @@ export interface PlanOptions {
 	defaultStatus: string;
 	/** Context, tag or status that marks "waiting on someone else". */
 	waitingMarker: string;
+	/** Count the deadline's own estimate when it is larger than its steps' estimates together. Off by default. */
+	largerEstimate?: boolean;
 }
 
 export type StepState = 'done' | 'waiting' | 'started' | 'start-now' | 'late' | 'later';
@@ -35,11 +37,11 @@ export interface Plan {
 	doneSteps: number;
 	openSteps: number;
 	/**
-	 * Work left: open steps' estimates minus time already tracked, or the deadline's own estimate when
-	 * that is larger (the part not split into steps yet). 0 when nothing is estimated.
+	 * Work left: open steps' estimates minus time already tracked (the deadline's own estimate when it has
+	 * no steps). With `largerEstimate`, the deadline's own estimate when that is larger. 0 when nothing is estimated.
 	 */
 	remainingMinutes: number;
-	/** The deadline's own estimate beyond what its steps cover: work not split into steps yet. */
+	/** With `largerEstimate`: the deadline's own estimate beyond what its steps cover, work not split into steps yet. */
 	unsplitMinutes: number;
 	/** remainingMinutes spread over the days left (today counts as one day). */
 	minutesPerDay: number;
@@ -147,9 +149,9 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 	const order: Record<StepState, number> = { late: 0, 'start-now': 1, waiting: 2, started: 3, later: 4, done: 5 };
 	steps.sort((a, b) => order[a.state] - order[b.state] || (a.startBy?.getTime() ?? Infinity) - (b.startBy?.getTime() ?? Infinity) || a.title.localeCompare(b.title));
 	const inSteps = steps.reduce((n, s) => n + s.remainingMinutes, 0);
-	// A deadline estimated at 15 h with 7 h of estimated steps still has 8 h nobody has split out yet.
-	// Counting the larger of the two never double-counts and never drops work.
-	const unsplit = Math.max(0, remainingOf(parent) - inSteps);
+	// By default the steps are the plan, as before 0.5. With largerEstimate, a deadline estimated at 15 h
+	// with 7 h of estimated steps still has 8 h nobody has split out yet: the larger of the two counts.
+	const unsplit = o.largerEstimate ? Math.max(0, remainingOf(parent) - inSteps) : 0;
 	const remaining = inSteps + unsplit;
 	const perDay = Math.ceil(remaining / daysLeft);
 	return {
