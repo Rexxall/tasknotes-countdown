@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
-  <img src="assets/readme/hero-light.png" width="100%" alt="TaskNotes Countdown: split-flap digits showing 04 days left above the Next deadlines sidebar, which opens on Today's plan.">
+  <img src="assets/readme/hero-light.png" width="100%" alt="TaskNotes Countdown: split-flap digits showing 04 days left above the nearest deadline card: Graduate application - Tokyo, 4 days left, 88% of the time gone, 1.5 h a day.">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/tasknotes-countdown/">See how it works</a></p>
@@ -46,7 +46,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 - **Visible without opening anything.** The next deadline sits in the status bar. Put a `tasknotes-countdown` block in your daily note template and every daily note shows the nearest few.
 - **Countdown view for Bases.** In any `.base`, switch the view to *Countdown*. The nearest deadline is large with its plan; subtasks fold into their deadline; the rest is grouped into Overdue, Waiting on others, Today, Next 7 days, Next 30 days and Later. A base's own *Group by* is kept.
 - **Next deadlines in the sidebar.** Open it from the hourglass in the ribbon or the command *Open next deadlines*. Limit it to tags such as `exam` and `deadline`; subtasks come along with their deadline. When the list stops at its limit, it says how many more there are and opens the countdown base.
-- **Two looks.** *Standard* follows your theme. *Journal* sets the panels on paper with a serif title, small-caps section labels and a figure number; buttons and bars keep your theme's accent colour. *Serif numbers* sets the big countdown number in a serif italic.
+- **Two looks.** *Standard* follows your theme. *Journal* sets the panels on paper with a serif title, letter-spaced section labels and, in the sidebar, a figure number; buttons keep your theme's accent colour. *Serif numbers* sets the big countdown number in a serif italic.
 - **Read-only, and nothing to lose.** The plugin never changes a task and stores nothing of its own beyond settings. Clicking opens the task note.
 - **Follows TaskNotes.** Completed statuses, the default status, the archive tag, the task tag or property, and renamed fields come from your TaskNotes settings.
 - **Light at startup.** Nothing is read while Obsidian starts. Tasks are read once after TaskNotes reports its cache is ready, then once per change, and every view draws from that one read.
@@ -85,7 +85,7 @@ Both lines are optional; without them the block uses the sidebar's tags and show
 | Highlight within days | 3 | Closer deadlines turn orange. Bases views have their own option. |
 | Show the next deadline in the status bar | on | Click it to open the sidebar. |
 | Serif numbers | off | The big countdown number in a serif italic. |
-| Look | Standard | *Journal*: paper, serif title, small-caps labels, figure number. |
+| Look | Standard | *Journal*: paper, serif title, letter-spaced labels, figure number. |
 | Hours a day for deadlines | 3 | Used for Today, the pace and the start days. |
 | Buffer days | 1 | Each step is planned to finish this many days early. |
 | Waiting marker | `waiting` | A context, tag or status that means you are waiting on someone. |
