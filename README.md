@@ -2,14 +2,14 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
-  <img src="assets/readme/hero-light.png" width="100%" alt="TaskNotes Countdown: split-flap digits showing 04 days left above the Next deadlines sidebar.">
+  <img src="assets/readme/hero-light.png" width="100%" alt="TaskNotes Countdown: split-flap digits showing 04 days left above the Next deadlines sidebar, which opens on Today's plan.">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/tasknotes-countdown/">See how it works</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in TaskNotes Countdown: a deadline card with days left, the pace it needs and the steps to start; a Countdown base with the nearest deadline and who you wait on; the next 7 and 30 days in order.">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in TaskNotes Countdown: Today lists what to work on first across every deadline and marks the one that will be 13 hours short; the nearest deadline with days left, time gone and hours a day; the next 7 and 30 days in order.">
 </picture>
 
 ## Start in three steps
@@ -33,19 +33,20 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/countdown-dark.png">
-  <img src="docs/screenshots/countdown-light.png" width="100%" alt="The Countdown base with the Next deadlines sidebar beside it.">
+  <img src="docs/screenshots/countdown-light.png" width="100%" alt="The Countdown base and the Next deadlines sidebar, both opening on Today.">
 </picture>
 
-- **Today, across every deadline.** At the top of the sidebar and the Countdown view: what to work on first today and for how long, earliest finish day first, and the first piece of work that cannot fit, with how many hours it is short. One line says how many hours a day would finish everything on time, against the hours you have. Each deadline's own pace can look fine while together they need more than the day has; this is where you see it. Work that gets no time today is marked *Later*; waiting steps follow as *Chase* rows. Nothing is moved or rescheduled: it is worked out again from your estimates every time you look. Today appears once at least one task has a time estimate.
+- **Today, across every deadline.** At the top of the sidebar and the Countdown view: what to work on first today and for how long, earliest finish day first, and the first piece of work that cannot fit, with how many hours it is short. One line says how many hours a day would finish everything on time, against the hours you have. Each deadline's own pace can look fine while together they need more than the day has; this is where you see it. Each row says how many hours it has to spare or how many it is short. Work that gets no time today is marked *Later*; waiting steps follow as *Chase* rows. Nothing is moved or rescheduled: it is worked out again from your estimates every time you look. Today appears once at least one task has a time estimate.
 - **Work left and the pace it needs.** Under the nearest deadline: steps left, hours left and how much a day that means. Hours left are what the steps' estimates add up to; turn on *Count the deadline’s own estimate if larger* to count a larger estimate on the deadline itself, with the rest shown as work not split into steps yet. It turns orange (*Tight*) when the pace is more than the hours you said you can give.
-- **When each step must start.** Every open subtask gets a latest start day: its due date, minus a buffer, minus the days its remaining work needs. Steps that should start today, or should already have started, are marked.
+- **When each step must start.** Until Today is showing, the nearest deadline lists its open steps, each with a latest start day: its due date, minus a buffer, minus the days its remaining work needs. Steps that should start today, or should already have started, are marked. Once Today is showing, the steps move there and the card keeps the pace line.
 - **Waiting on others.** Steps marked as waiting (a context, tag or status; `waiting` by default), such as a reply from the landlord, get their own list with how many days you have been waiting, so you know whom to chase.
 - **How much time is gone.** A thin bar from the start (the scheduled date, or the day the task was created) to the deadline: *71% of the time gone*.
 - **Finished early.** Deadlines you closed in the last three days stay in the sidebar for a moment: *3 days early*, *On the day*, or *2 days late*.
 - **Share as an image.** The share button on the nearest deadline (or the command *Share next deadline as image*) draws a 3:4 card in your theme's colours and copies it, ready for a chat or a post. Where the clipboard takes no images, as on phones, it is saved as an attachment instead.
 - **Visible without opening anything.** The next deadline sits in the status bar. Put a `tasknotes-countdown` block in your daily note template and every daily note shows the nearest few.
 - **Countdown view for Bases.** In any `.base`, switch the view to *Countdown*. The nearest deadline is large with its plan; subtasks fold into their deadline; the rest is grouped into Overdue, Waiting on others, Today, Next 7 days, Next 30 days and Later. A base's own *Group by* is kept.
-- **Next deadlines in the sidebar.** Open it from the hourglass in the ribbon or the command *Open next deadlines*. Limit it to tags such as `exam` and `deadline`; subtasks come along with their deadline.
+- **Next deadlines in the sidebar.** Open it from the hourglass in the ribbon or the command *Open next deadlines*. Limit it to tags such as `exam` and `deadline`; subtasks come along with their deadline. When the list stops at its limit, it says how many more there are and opens the countdown base.
+- **Two looks.** *Standard* follows your theme. *Journal* sets the panels on paper with a serif title, small-caps section labels and a figure number; buttons and bars keep your theme's accent colour. *Serif numbers* sets the big countdown number in a serif italic.
 - **Read-only, and nothing to lose.** The plugin never changes a task and stores nothing of its own beyond settings. Clicking opens the task note.
 - **Follows TaskNotes.** Completed statuses, the default status, the archive tag, the task tag or property, and renamed fields come from your TaskNotes settings.
 - **Light at startup.** Nothing is read while Obsidian starts. Tasks are read once after TaskNotes reports its cache is ready, then once per change, and every view draws from that one read.
@@ -84,6 +85,7 @@ Both lines are optional; without them the block uses the sidebar's tags and show
 | Highlight within days | 3 | Closer deadlines turn orange. Bases views have their own option. |
 | Show the next deadline in the status bar | on | Click it to open the sidebar. |
 | Serif numbers | off | The big countdown number in a serif italic. |
+| Look | Standard | *Journal*: paper, serif title, small-caps labels, figure number. |
 | Hours a day for deadlines | 3 | Used for Today, the pace and the start days. |
 | Buffer days | 1 | Each step is planned to finish this many days early. |
 | Waiting marker | `waiting` | A context, tag or status that means you are waiting on someone. |
@@ -120,7 +122,7 @@ English, Chinese and Japanese, following Obsidian's language. Colours, radii and
 ```bash
 npm install
 npm run build   # styles + type check + bundle
-npm test        # dates, plans, start days, waiting, time gone, finished early, card text, labels, note block, starter base, sample tasks
+npm test        # dates, plans, start days, waiting, time gone, finished early, card text, labels, note block, starter base, sample tasks, Today
 npm run lint    # Obsidian community directory rules, warnings fail
 ```
 
