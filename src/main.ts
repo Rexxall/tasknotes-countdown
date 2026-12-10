@@ -137,10 +137,27 @@ export default class TaskNotesCountdown extends Plugin {
 			if (state === 'missing') window.open('obsidian://show-plugin?id=tasknotes');
 			else this.openCommunityPlugins();
 		});
-		if (withSample) {
-			const sample = actions.createEl('button', { cls: 'tcd-sample', text: s.t('sampleTry') });
-			sample.addEventListener('click', () => this.offerSampleTasks());
-		}
+		if (withSample) this.sampleButton(actions, false);
+	}
+
+	/** The sample countdown already written by "Try it with sample tasks", if it is still there. */
+	sampleBaseFile(): TFile | null {
+		const folder = this.app.vault.getFolderByPath(SAMPLE_FOLDER);
+		const base = folder?.children.find((f): f is TFile => f instanceof TFile && f.extension === 'base');
+		return base ?? null;
+	}
+
+	/** "Try it with sample tasks", or, once the samples exist, a button that opens them instead of asking again. */
+	sampleButton(parent: HTMLElement, cta: boolean): HTMLButtonElement {
+		const s = this.strings();
+		const existing = this.sampleBaseFile();
+		const btn = parent.createEl('button', { cls: [cta ? 'mod-cta' : '', 'tcd-sample'].filter(Boolean), text: s.t(existing ? 'sampleOpen' : 'sampleTry') });
+		btn.addEventListener('click', () => {
+			const file = this.sampleBaseFile();
+			if (file) void this.app.workspace.getLeaf(false).openFile(file);
+			else this.offerSampleTasks();
+		});
+		return btn;
 	}
 
 	private openCommunityPlugins(): void {
@@ -333,6 +350,8 @@ export default class TaskNotesCountdown extends Plugin {
 		if (create.length && !vault.getFolderByPath(SAMPLE_FOLDER)) await vault.createFolder(SAMPLE_FOLDER);
 		for (const file of create) await vault.create(normalizePath(file.path), file.content);
 		new Notice(create.length ? `${s.t('sampleMade')} ${SAMPLE_FOLDER}/` : s.t('sampleThere'));
+		// Panels showing "Try it with sample tasks" switch to opening the samples.
+		this.redraw();
 
 		const base = files.find(f => f.path.endsWith('.base'));
 		const baseFile = base ? vault.getFileByPath(normalizePath(base.path)) : null;

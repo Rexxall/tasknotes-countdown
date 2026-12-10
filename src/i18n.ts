@@ -26,7 +26,7 @@ const T = {
 	offTitle: { en: 'TaskNotes is off', zh: 'TaskNotes 未启用', ja: 'TaskNotes が無効です' },
 	offText: { en: 'Turn on TaskNotes in community plugins to see your deadlines here.', zh: '在第三方插件里启用 TaskNotes，截止日就会出现在这里。', ja: 'コミュニティプラグインで TaskNotes を有効にすると、ここに締め切りが表示されます。' },
 	oldTitle: { en: 'TaskNotes needs an update', zh: 'TaskNotes 需要更新', ja: 'TaskNotes の更新が必要です' },
-	oldText: { en: 'This view reads tasks through the TaskNotes 4 API. Update TaskNotes, then reopen this panel.', zh: '这个面板通过 TaskNotes 4 的接口读取任务。请更新 TaskNotes 后重新打开。', ja: 'このパネルは TaskNotes 4 の API でタスクを読みます。TaskNotes を更新してから開き直してください。' },
+	oldText: { en: 'This view reads tasks through the API of TaskNotes 4 or later. Update TaskNotes, then reopen this panel.', zh: '这个面板通过 TaskNotes 4 或更新版本的接口读取任务。请更新 TaskNotes 后重新打开。', ja: 'このパネルは TaskNotes 4 以降の API でタスクを読みます。TaskNotes を更新してから開き直してください。' },
 	openBase: { en: 'Open countdown base', zh: '打开倒计时视图', ja: 'カウントダウンのベースを開く' },
 	cmdOpen: { en: 'Open next deadlines', zh: '打开最近截止', ja: '次の締め切りを開く' },
 	cmdBase: { en: 'Create or open countdown base', zh: '新建或打开倒计时视图', ja: 'カウントダウンのベースを作成または開く' },
@@ -68,13 +68,13 @@ const T = {
 	cmdSample: { en: 'Create sample tasks', zh: '创建示例任务', ja: 'サンプルタスクを作成' },
 	sampleTry: { en: 'Try it with sample tasks', zh: '用示例任务试试', ja: 'サンプルで試す' },
 	sampleAsk: { en: 'Create made-up sample tasks, dated from today, in the folder “Countdown sample”? Existing files are left alone.', zh: '在“Countdown sample”文件夹里创建几条从今天起算日期的虚构示例任务？已有的文件不会改动。', ja: '「Countdown sample」フォルダに、今日を基準にした架空のサンプルタスクを作成しますか？既存のファイルは変更しません。' },
+	sampleOpen: { en: 'Open the sample countdown', zh: '打开示例倒计时', ja: 'サンプルのカウントダウンを開く' },
 	sampleCreate: { en: 'Create', zh: '创建', ja: '作成' },
 	cancel: { en: 'Cancel', zh: '取消', ja: 'キャンセル' },
 	sampleMade: { en: 'Sample tasks created in', zh: '示例任务已建在', ja: 'サンプルタスクを作成しました：' },
 	sampleThere: { en: 'The sample tasks are already there.', zh: '示例任务已经在了。', ja: 'サンプルタスクはすでにあります。' },
 	sampleBases: { en: 'Turn on the core Bases plugin to see the sample countdown.', zh: '打开核心插件 Bases，就能看到示例倒计时。', ja: 'コアプラグイン Bases を有効にすると、サンプルのカウントダウンが表示されます。' },
 	todayTitle: { en: 'Today', zh: '今天', ja: '今日' },
-	notToday: { en: 'Later', zh: '之后', ja: '後で' },
 	chase: { en: 'Chase', zh: '催', ja: '催促' },
 	unsplit: { en: 'Not split into steps yet', zh: '还没拆成步骤的部分', ja: 'まだステップに分けていない分' },
 	installTaskNotes: { en: 'Install TaskNotes', zh: '安装 TaskNotes', ja: 'TaskNotes をインストール' },
@@ -205,7 +205,9 @@ export class Strings {
 	/** The line under Today: what finishing everything on time takes a day, against what you have. */
 	need(need: number, capacity: number): string {
 		const { lang } = this;
-		const n = this.exact(need), c = this.exact(capacity);
+		// Keep "3 h" together so a narrow panel never leaves the unit alone on the next line.
+		const glue = (t: string) => t.replace(/(\d) (?=\S)/g, '$1\u00a0');
+		const n = glue(this.exact(need)), c = glue(this.exact(capacity));
 		if (need <= capacity) return lang === 'zh' ? `全部按时只需每天 ${n}，你有 ${c}` : lang === 'ja' ? `1日${n}で全部間に合います（使えるのは${c}）` : `All on time at ${n} a day; you have ${c}`;
 		return lang === 'zh' ? `全部按时要每天 ${n}，你只有 ${c}` : lang === 'ja' ? `全部間に合わせるには1日${n}、使えるのは${c}` : `All on time needs ${n} a day; you have ${c}`;
 	}
@@ -218,14 +220,30 @@ export class Strings {
 		return lang === 'zh' ? `余 ${d}` : lang === 'ja' ? `余裕${d}` : `${d} spare`;
 	}
 
-	/** "2 without an estimate" / "2 件没估时" / "見積もりなし2件". */
+	/** Deadlines with no estimate anywhere, so not in the sums: "2 deadlines without an estimate are not counted". */
 	unestimated(n: number): string {
-		return this.lang === 'zh' ? `${n} 件没估时，未计入` : this.lang === 'ja' ? `見積もりなし${n}件は含みません` : `${n} without an estimate, not counted`;
+		if (this.lang === 'zh') return `另有 ${n} 个截止项没估时，未计入`;
+		if (this.lang === 'ja') return `見積もりのない締め切り${n}件は含みません`;
+		return n === 1 ? '1 deadline without an estimate is not counted' : `${n} deadlines without an estimate are not counted`;
+	}
+
+	/** Tile for work that gets no time today: the day it should be finished by. "Thu" / "周四" / "木曜" within a week, else "12/20". */
+	flapDay(at: Date, now: Date): string {
+		const days = Math.round((Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+		if (days <= 0) return this.t('todayTitle');
+		if (days < 7) {
+			const locale = this.lang === 'zh' ? 'zh-CN' : this.lang === 'ja' ? 'ja-JP' : 'en-US';
+			const w = new Intl.DateTimeFormat(locale, { weekday: this.lang === 'ja' ? 'narrow' : 'short' }).format(at);
+			// A lone "日" reads as "day"; "日曜" cannot be misread.
+			return this.lang === 'ja' ? `${w}曜` : w;
+		}
+		return `${at.getMonth() + 1}/${at.getDate()}`;
 	}
 
 	/** Accessible name of a row in Today. */
-	todayRow(title: string, minutes: number, slack: number): string {
+	todayRow(title: string, minutes: number, slack: number, finishBy?: string): string {
 		const parts = [title];
+		if (minutes <= 0 && finishBy) parts.push(this.lang === 'zh' ? `${finishBy}前完成` : this.lang === 'ja' ? `${finishBy}までに完了` : `finish by ${finishBy}`);
 		if (minutes > 0) parts.push(this.lang === 'zh' ? `今天 ${this.duration(minutes)}` : this.lang === 'ja' ? `今日${this.duration(minutes)}` : `${this.duration(minutes)} today`);
 		parts.push(this.slack(slack));
 		return parts.join(', ');

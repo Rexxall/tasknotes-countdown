@@ -160,8 +160,9 @@ export function renderToday(parent: HTMLElement, plan: TodayPlan, waiting: Count
 	for (const job of rows) {
 		const late = job.slack < 0;
 		const row = group.createDiv({ cls: ['tcd-board-row', job.today > 0 ? 'is-now' : '', late ? 'is-late' : ''].filter(Boolean) });
-		boardLink(row, job.path, s.todayRow(job.title, job.today, job.slack), o);
-		row.createSpan({ cls: 'tcd-flap ap-num', text: job.today > 0 ? s.flap(job.today) : s.t('notToday'), attr: { 'aria-hidden': 'true' } });
+		boardLink(row, job.path, s.todayRow(job.title, job.today, job.slack, s.shortDate(job.finishBy, o.now)), o);
+		// No time today: the tile names the day it should be done by, so a row in Today never reads "Later".
+		row.createSpan({ cls: 'tcd-flap ap-num', text: job.today > 0 ? s.flap(job.today) : s.flapDay(job.finishBy, o.now), attr: { 'aria-hidden': 'true' } });
 		const main = row.createDiv({ cls: 'tcd-board-main' });
 		main.createDiv({ cls: 'tcd-board-title', text: job.title });
 		const sub = job.parentTitle ?? (job.unsplit ? s.t('unsplit') : '');

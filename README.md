@@ -1,4 +1,4 @@
-<p align="right"><a href="README_zh.md">中文</a></p>
+<p align="right"><a href="README_zh.md">中文</a> · <a href="README.ja.md">日本語</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
@@ -16,9 +16,9 @@
 
 1. Install **TaskNotes Countdown** from *Settings → Community plugins → Browse* and enable it.
 2. Click the hourglass in the ribbon, then **Try it with sample tasks** (or run **Create sample tasks**). Dated notes alone give you the countdown: made-up notes go into `Countdown sample/` and open in a Countdown base.
-3. TaskNotes adds the hours plan: with [TaskNotes](https://github.com/callumalpass/tasknotes) 4, make each step a subtask of its deadline (its `projects` links there) and give it a time estimate.
+3. TaskNotes adds the hours plan: with [TaskNotes](https://github.com/callumalpass/tasknotes) 4 or later, make each step a subtask of its deadline (its `projects` links there) and give it a time estimate.
 
-**Needs** Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END -->+ with the core **Bases** plugin, desktop or mobile; TaskNotes 4 for the sidebar list, status bar and plans. **Costs** nothing: no account, no network, and it never changes a task.
+**Needs** Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END -->+ with the core **Bases** plugin, desktop or mobile; TaskNotes 4 or later for the sidebar list, status bar and plans. **Costs** nothing: no account, no network, and it never changes a task.
 
 ## Use it from your AI agent
 
@@ -36,7 +36,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
   <img src="docs/screenshots/countdown-light.png" width="100%" alt="The Countdown base and the Next deadlines sidebar, both opening on Today.">
 </picture>
 
-- **Today, across every deadline.** At the top of the sidebar and the Countdown view: what to work on first today and for how long, earliest finish day first, and the first piece of work that cannot fit, with how many hours it is short. One line says how many hours a day would finish everything on time, against the hours you have. Each deadline's own pace can look fine while together they need more than the day has; this is where you see it. Each row says how many hours it has to spare or how many it is short. Work that gets no time today is marked *Later*; waiting steps follow as *Chase* rows. Nothing is moved or rescheduled: it is worked out again from your estimates every time you look. Today appears once at least one task has a time estimate.
+- **Today, across every deadline.** At the top of the sidebar and the Countdown view: what to work on first today and for how long, earliest finish day first, and the first piece of work that cannot fit, with how many hours it is short. One line says how many hours a day would finish everything on time, against the hours you have. Each deadline's own pace can look fine while together they need more than the day has; this is where you see it. Each row says how many hours it has to spare or how many it is short. Work that gets no time today shows the day it should be finished by; waiting steps follow as *Chase* rows. Nothing is moved or rescheduled: it is worked out again from your estimates every time you look. Today appears once at least one task has a time estimate.
 - **Work left and the pace it needs.** Under the nearest deadline: steps left, hours left and how much a day that means. Hours left are what the steps' estimates add up to; turn on *Count the deadline’s own estimate if larger* to count a larger estimate on the deadline itself, with the rest shown as work not split into steps yet. It turns orange (*Tight*) when the pace is more than the hours you said you can give.
 - **When each step must start.** Until Today is showing, the nearest deadline lists its open steps, each with a latest start day: its due date, minus a buffer, minus the days its remaining work needs. Steps that should start today, or should already have started, are marked. Once Today is showing, the steps move there and the card keeps the pace line.
 - **Waiting on others.** Steps marked as waiting (a context, tag or status; `waiting` by default), such as a reply from the landlord, get their own list with how many days you have been waiting, so you know whom to chase.
@@ -56,7 +56,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 <details>
 <summary><b>Getting started in detail</b></summary>
 
-1. Install and enable TaskNotes 4 and turn on the core **Bases** plugin.
+1. Install and enable TaskNotes (4 or later) and turn on the core **Bases** plugin.
 2. Run **Create or open countdown base**. It writes `Countdown.base` into the folder TaskNotes keeps its views in (by default `TaskNotes/Views`) and opens it. An existing file is opened, never overwritten.
 3. Or add a *Countdown* view to any base you already have. View options: date property, status property, how many days count as close, and whether to show completed tasks.
 

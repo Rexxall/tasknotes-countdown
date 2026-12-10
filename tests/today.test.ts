@@ -111,8 +111,13 @@ test('Today wording in three languages', () => {
 	assert.equal(zh.slack(90), '余 1.5 小时');
 	assert.equal(ja.slack(-30), '30分不足');
 	assert.equal(en.flap(45), '45m');
-	assert.deepEqual([en.t('notToday'), zh.t('notToday'), ja.t('notToday')], ['Later', '之后', '後で']);
+	const now = new Date(2026, 11, 10);
+	assert.deepEqual([en.flapDay(new Date(2026, 11, 13), now), zh.flapDay(new Date(2026, 11, 13), now), ja.flapDay(new Date(2026, 11, 13), now)], ['Sun', '周日', '日曜']);
+	assert.equal(en.flapDay(new Date(2026, 11, 24), now), '12/24');
+	assert.equal(en.flapDay(now, now), 'Today');
+	assert.equal(en.unestimated(2), '2 deadlines without an estimate are not counted');
+	assert.equal(zh.unestimated(2), '另有 2 个截止项没估时，未计入');
 	assert.equal(en.flap(150), '2.5h');
-	assert.equal(zh.need(225, 180), '全部按时要每天 3 小时 45 分，你只有 3 小时');
-	assert.equal(en.need(120, 180), 'All on time at 2 h a day; you have 3 h');
+	assert.equal(zh.need(225, 180), '全部按时要每天 3\u00a0小时 45\u00a0分，你只有 3\u00a0小时');
+	assert.equal(en.need(120, 180), 'All on time at 2\u00a0h a day; you have 3\u00a0h');
 });

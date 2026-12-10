@@ -94,9 +94,8 @@ export class CountdownSidebar extends ItemView {
 		}
 	}
 
-	/** One way out of an empty panel: made-up dated notes, after a confirm. */
+	/** One way out of an empty panel: made-up dated notes after a confirm, or the ones already made. */
 	private sampleButton(parent: HTMLElement): void {
-		const btn = parent.createEl('button', { cls: 'mod-cta tcd-sample', text: this.plugin.strings().t('sampleTry') });
-		btn.addEventListener('click', () => this.plugin.offerSampleTasks());
+		this.plugin.sampleButton(parent, true);
 	}
 }

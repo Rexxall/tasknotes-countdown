@@ -2,10 +2,13 @@
 
 ## Unreleased
 
-- **Today, across every deadline**: the sidebar and the Countdown view open with what to work on first today and for how long (earliest finish day first, within *Hours a day for deadlines*), the first piece of work that cannot fit with how many hours it is short, and how many hours a day finishing everything on time would take. Work that gets no time today is marked *Later*. Waiting steps follow as *Chase* rows. Read-only: nothing is moved or rescheduled. Today appears once at least one task has a time estimate.
+- **Today, across every deadline**: the sidebar and the Countdown view open with what to work on first today and for how long (earliest finish day first, within *Hours a day for deadlines*), the first piece of work that cannot fit with how many hours it is short, and how many hours a day finishing everything on time would take. Work that gets no time today shows the day it should be finished by. Waiting steps follow as *Chase* rows. Read-only: nothing is moved or rescheduled. Today appears once at least one task has a time estimate.
 - New setting **Count the deadline’s own estimate if larger**, off by default. On, a deadline's own estimate counts when it is larger than its steps' estimates, and the rest shows as work not split into steps yet; the card and Today use the same figure. Off, hours left stay as in 0.4.0: what the steps add up to.
 - When TaskNotes is missing or off, the panel offers to install it or opens community plugins, and picks TaskNotes up within a few seconds of it being turned on (it used to wait up to a minute).
 - When the sidebar list stops at its limit, it says how many more there are and opens the countdown base.
+- Once the sample tasks exist, the empty panel's button opens them (*Open the sample countdown*) instead of offering to create them again.
+- Today's footnote says which tasks it leaves out: *2 deadlines without an estimate are not counted*.
+- The README and the update notice say TaskNotes 4 or later; TaskNotes 5 works. Added a Japanese README.
 
 ## 0.4.0
 
