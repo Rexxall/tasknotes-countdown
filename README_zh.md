@@ -1,24 +1,15 @@
 <p align="right"><a href="README.md">English</a></p>
 
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-narrow-dark.svg">
-  <source media="(max-width: 600px)" srcset="assets/readme/hero-zh-narrow-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.svg">
-  <img src="assets/readme/hero-zh-light.svg" width="100%" alt="TaskNotes Countdown：剩几天谁都会算，难的是还来得及吗？五天后要搬家：时间已过 75%，每天要 1.5 小时，有一步该开始了，还有一步在等房东。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.png">
+  <img src="assets/readme/hero-zh-light.png" width="100%" alt="TaskNotes Countdown：剩几天谁都会算，难的是还来得及吗？翻页数字显示还剩 04 天，下面是最近的截止卡片：Graduate application - Tokyo，还剩 4 天，时间已过 88%，每天 1.5 小时。">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>在 Obsidian 里安装</b></a> · <a href="https://rexxall.github.io/tasknotes-countdown/">看它怎么用</a></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-zh-dark.gif">
-  <img src="assets/readme/demo-zh-light.gif" width="100%" alt="Obsidian 里的倒计时 Base 视图。镜头推近最近的截止：时间已过 75%，每天 1.5 小时、显示“很紧”，打包厨房这一步早该开始，退房检查日期已经等了 6 天。点分享按钮生成一张图片卡，再点左侧功能区的沙漏，同一份计划出现在侧栏。">
-</picture>
-
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/readme/cards-zh-narrow-dark.svg">
-  <source media="(max-width: 600px)" srcset="assets/readme/cards-zh-narrow-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-zh-dark.svg">
-  <img src="assets/readme/cards-zh-light.svg" width="100%" alt="每天要多少：还剩 5 步，每天 1.5 小时，很紧。哪天开始：打包厨房，该开始了。该催谁：退房检查日期，已等 6 天。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-zh-dark.svg">
+  <img src="assets/readme/demo-zh-light.svg" width="100%" alt="TaskNotes Countdown 三步：“今天”把所有截止排在一起，告诉你先做哪件，并标出会差 13 小时的那件；最近的截止：还剩几天、时间已过多少、每天要几小时；未来 7 天和 30 天按顺序排好。">
 </picture>
 
 ## 三步上手
