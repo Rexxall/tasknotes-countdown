@@ -105,7 +105,7 @@ tags: exam, deadline
 <details>
 <summary><b>TaskNotes の読み方</b></summary>
 
-サイドバー、ステータスバー、ノート内のブロック、計画は [TaskNotes のランタイム API](https://github.com/callumalpass/tasknotes/blob/main/docs/javascript-api.md)（`apiVersion` 1）を使います。`tasks.list`（変更ごとに 1 回、全ビューで共有）、`catalog.statuses`、`settings.snapshot`、タスクとライフサイクルのイベントです。サブタスクのリンクは Obsidian のリンク解決で辿ります。先にバージョンと機能を確かめ、TaskNotes が入っていない、無効、古いときはエラーにせず案内を出し、インストールや有効化のボタンを添えます。有効にすると数秒でパネルがつながります。Bases ビューは Bases 経由でノートのプロパティを読むので、TaskNotes を無効にしてもカウントダウンは動きます。計画と待ちの一覧には TaskNotes が必要です。
+サイドバー、ステータスバー、ノート内のブロック、計画は [TaskNotes のランタイム API](https://github.com/callumalpass/tasknotes/blob/main/docs/javascript-api.md)（`apiVersion` 1）を使います。`tasks.list`（変更ごとに 1 回、全ビューで共有）、`catalog.statuses`、`settings.snapshot`、タスクとライフサイクルのイベントです。サブタスクのリンクは Obsidian のリンク解決で辿ります。先にバージョンと機能を確かめ、TaskNotes が入っていない、無効、古いときはエラーにせず案内を出し、インストールや有効化のボタンを添えます。この案内を表示しているパネルは、有効にすると数秒でつながります（パネルを開いていなければ 1 分以内）。Bases ビューは Bases 経由でノートのプロパティを読むので、TaskNotes を無効にしてもカウントダウンは動きます。計画と待ちの一覧には TaskNotes が必要です。
 
 </details>
 

@@ -105,7 +105,7 @@ tags: exam, deadline
 <details>
 <summary><b>怎么读 TaskNotes 的数据</b></summary>
 
-侧栏、状态栏、笔记代码块和计划用的是 [TaskNotes 运行时 API](https://github.com/callumalpass/tasknotes/blob/main/docs/javascript-api.md)（`apiVersion` 1）：`tasks.list`（每次改动调用一次，所有视图共用）、`catalog.statuses`、`settings.snapshot`，以及任务和生命周期事件。子任务链接用 Obsidian 的链接解析。先检查版本和能力，TaskNotes 没装、没开或太旧时给出提示，而不是报错，并附一个按钮去安装或启用它；启用后几秒内面板就会接上。Bases 视图通过 Bases 自己读笔记属性，所以 TaskNotes 关掉时倒计时照样能用；计划和等待列表需要 TaskNotes。
+侧栏、状态栏、笔记代码块和计划用的是 [TaskNotes 运行时 API](https://github.com/callumalpass/tasknotes/blob/main/docs/javascript-api.md)（`apiVersion` 1）：`tasks.list`（每次改动调用一次，所有视图共用）、`catalog.statuses`、`settings.snapshot`，以及任务和生命周期事件。子任务链接用 Obsidian 的链接解析。先检查版本和能力，TaskNotes 没装、没开或太旧时给出提示，而不是报错，并附一个按钮去安装或启用它；面板正显示这条提示时，启用后几秒内就会接上（没开面板时，一分钟内接上）。Bases 视图通过 Bases 自己读笔记属性，所以 TaskNotes 关掉时倒计时照样能用；计划和等待列表需要 TaskNotes。
 
 </details>
 
