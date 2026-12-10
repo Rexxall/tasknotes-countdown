@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - **Today, across every deadline**: the sidebar and the Countdown view open with what to work on first today and for how long (earliest finish day first, within *Hours a day for deadlines*), the first piece of work that cannot fit with how many hours it is short, and how many hours a day finishing everything on time would take. Work that gets no time today shows the day it should be finished by. Waiting steps follow as *Chase* rows. Read-only: nothing is moved or rescheduled. Today appears once at least one task has a time estimate.
 - New setting **Count the deadline’s own estimate if larger**, off by default. On, a deadline's own estimate counts when it is larger than its steps' estimates, and the rest shows as work not split into steps yet; the card and Today use the same figure. Off, hours left stay as in 0.4.0: what the steps add up to.
