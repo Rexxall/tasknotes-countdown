@@ -4,7 +4,7 @@ import { VIEW_TYPE, createBasesView, viewOptions } from './bases-view';
 import { countdownBase, isDone, parseBlock, parseDue, parseTagList, taskFilter } from './core';
 import { Strings, langFrom } from './i18n';
 import { TaskIndex, arrange, minutesWorkedToday, sidebarItems, type Arranged } from './model';
-import type { PlanOptions } from './plan';
+import { hasRunningTimer, type PlanOptions } from './plan';
 import { renderEmpty, renderSections } from './render';
 import { planToday, type TodayPlan } from './today';
 import { SAMPLE_FOLDER, isSampleBase, isSampleBaseName, planSampleWrites, sampleFiles } from './sample';
@@ -52,8 +52,11 @@ export default class TaskNotesCountdown extends Plugin {
 	private watchTimer: number | null = null;
 	/** Panels showing the "TaskNotes is not there" notice, each with the state its notice describes. */
 	private notices = new Map<HTMLElement, Access['state']>();
-	/** One timer for the next due time today, so open panels turn "spare" into "Overdue" on the minute. */
-	private dueTimer: number | null = null;
+	/** One timeout for the next moment a panel would read differently by the clock alone. */
+	private wakeTimer: number | null = null;
+	private wakeAtMs = Infinity;
+	/** The arranged list, worked out once per redraw for every panel and the status bar. */
+	private pass: Map<string, Arranged> | null = null;
 
 	// Startup stays light: settings and registrations. Tasks are read once TaskNotes is ready.
 	async onload(): Promise<void> {
@@ -92,13 +95,14 @@ export default class TaskNotesCountdown extends Plugin {
 			if (found.state === 'ready') this.connect(found.api);
 			else this.redraw();
 		});
-		// Once a minute: reconnect if TaskNotes was turned off and on, and redraw when the day changes.
+		// Once a minute: reconnect if TaskNotes was turned off and on, and redraw when the day changes or a
+		// timer is running (its minutes come off the work left and today's hours).
 		let day = new Date().toDateString();
 		this.registerInterval(window.setInterval(() => {
 			const found = access(this.app);
 			if (found.state === 'ready' && found.api !== this.connectedTo) this.connect(found.api);
 			const today = new Date().toDateString();
-			if (today !== day) {
+			if (today !== day || (this.index.loaded && this.index.tasks.some(hasRunningTimer))) {
 				day = today;
 				this.redraw();
 			}
@@ -106,7 +110,7 @@ export default class TaskNotesCountdown extends Plugin {
 	}
 
 	onunload(): void {
-		if (this.dueTimer !== null) window.clearTimeout(this.dueTimer);
+		if (this.wakeTimer !== null) window.clearTimeout(this.wakeTimer);
 		this.stopWatching();
 		this.disconnect();
 	}
@@ -212,12 +216,14 @@ export default class TaskNotesCountdown extends Plugin {
 	 * `roots`: the deadlines in view, done or not; time tracked on them and their steps today is already spent.
 	 */
 	today(main: CountdownItem[], now: Date, roots: Iterable<string> = main.map(i => i.path)): TodayPlan {
-		return planToday(main, {
+		const plan = planToday(main, {
 			now,
 			minutesPerDay: Math.max(15, Math.round(this.settings.hoursPerDay * 60)),
 			bufferDays: Math.max(0, this.settings.bufferDays),
 			workedToday: minutesWorkedToday(this.index, roots, now),
 		});
+		this.wakeAt(plan.nextChange);
+		return plan;
 	}
 
 	strings(): Strings {
@@ -227,6 +233,7 @@ export default class TaskNotesCountdown extends Plugin {
 	/** Subscribes once to the TaskNotes events that can change a deadline. */
 	connect(api: TaskNotesApi): void {
 		if (this.connectedTo === api) return;
+		this.notices.clear();
 		this.stopWatching();
 		this.disconnect();
 		this.connectedTo = api;
@@ -265,22 +272,43 @@ export default class TaskNotesCountdown extends Plugin {
 	}
 
 	redraw(): void {
+		this.pass = new Map();
+		try {
+			this.drawAll();
+		} finally {
+			this.pass = null;
+		}
+	}
+
+	private drawAll(): void {
 		for (const leaf of this.app.workspace.getLeavesOfType(SIDEBAR_TYPE)) {
 			if (leaf.view instanceof CountdownSidebar) leaf.view.render();
 		}
 		for (const view of this.basesViews) view.onDataUpdated();
 		for (const block of this.blocks) block.render();
 		this.updateStatusBar();
-		this.scheduleDueTick();
+		this.wakeForDueTimes();
 	}
 
 	/**
-	 * Redraws once when the next timed due moment within a day passes. A single timeout, set again after
-	 * each redraw; day changes are left to the once-a-minute check.
+	 * Redraws once at `at` (or at the earliest of several asks). A single timeout, set again by the redraw it
+	 * causes; nothing polls.
 	 */
-	private scheduleDueTick(): void {
-		if (this.dueTimer !== null) window.clearTimeout(this.dueTimer);
-		this.dueTimer = null;
+	wakeAt(at: Date | null): void {
+		if (!at) return;
+		const ms = at.getTime();
+		if (ms <= Date.now() || ms - Date.now() > 24 * 3600000 || ms >= this.wakeAtMs) return;
+		if (this.wakeTimer !== null) window.clearTimeout(this.wakeTimer);
+		this.wakeAtMs = ms;
+		this.wakeTimer = window.setTimeout(() => {
+			this.wakeTimer = null;
+			this.wakeAtMs = Infinity;
+			this.redraw();
+		}, ms - Date.now() + 500);
+	}
+
+	/** The next timed due moment of an open task: rows turn overdue then. */
+	private wakeForDueTimes(): void {
 		if (!this.index.loaded) return;
 		const now = Date.now();
 		const completed = this.completed();
@@ -290,11 +318,7 @@ export default class TaskNotesCountdown extends Plugin {
 			const due = parseDue(t.due);
 			if (due?.hasTime && due.at.getTime() > now && due.at.getTime() < next) next = due.at.getTime();
 		}
-		if (next - now > 24 * 3600000) return;
-		this.dueTimer = window.setTimeout(() => {
-			this.dueTimer = null;
-			this.redraw();
-		}, next - now + 1000);
+		if (next < Infinity) this.wakeAt(new Date(next));
 	}
 
 	completed(): string[] {
@@ -325,8 +349,13 @@ export default class TaskNotesCountdown extends Plugin {
 
 	/** What the sidebar, the status bar and note blocks show. */
 	upcoming(now: Date, tags = parseTagList(this.settings.tags)): Arranged {
+		const key = tags.join(',');
+		const known = this.pass?.get(key);
+		if (known) return known;
 		const items = sidebarItems(this.index, { now, urgentDays: this.settings.urgentDays, completed: this.completed(), tags });
-		return arrange(items, this.index, this.planOptions(now));
+		const out = arrange(items, this.index, this.planOptions(now), this.settings.urgentDays);
+		this.pass?.set(key, out);
+		return out;
 	}
 
 	/** Signature layer: serif numbers and the optional journal look, as classes on a panel's root. */

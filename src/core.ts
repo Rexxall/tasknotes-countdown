@@ -41,6 +41,10 @@ export interface CountdownItem {
 	finishedEarly?: number | null;
 	/** Has a time estimate on itself or a step, even one already used up. Set from TaskNotes. */
 	estimated?: boolean;
+	/** Has a time estimate of its own (not only on its steps). */
+	ownEstimate?: boolean;
+	/** Has no due date of its own: `due` is its parent's. */
+	dueFromParent?: boolean;
 	/** Listed deadlines whose projects link to this one: folded into its card, planned with it in Today. */
 	inner?: CountdownItem[];
 }

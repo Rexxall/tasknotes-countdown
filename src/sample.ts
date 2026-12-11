@@ -88,7 +88,7 @@ export function isSampleBaseName(name: string): boolean {
 /** True for a base `sampleBase` wrote: limited to the sample folder and its notes, with the Countdown view. */
 export function isSampleBase(content: string): boolean {
 	// Quotes and spacing may change in YAML without changing the filter; the expressions themselves may not.
-	const folder = new RegExp(`file\\.inFolder\\(\\\\?"${SAMPLE_FOLDER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\\\?"\\)`);
+	const folder = new RegExp(`file\\.inFolder\\(\\\\?["']${SAMPLE_FOLDER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\\\?["']\\)`);
 	return folder.test(content) && /note\.sample\s*==\s*true/.test(content) && /^\s*- type:\s*["']?tasknotes-countdown["']?\s*$/m.test(content);
 }
 

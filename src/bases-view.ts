@@ -107,6 +107,9 @@ export class CountdownBasesView extends BasesView {
 			if (waiting.length) sections.splice(sections[0]?.label === strings.band('overdue') ? 1 : 0, 0, { label: strings.t('waitingSection'), items: waiting });
 		}
 
+		// Rows with a time turn overdue on the minute, with or without TaskNotes.
+		const nextDue = all.filter(i => !i.done && i.due.hasTime && i.due.at.getTime() > now.getTime()).map(i => i.due.at.getTime());
+		if (nextDue.length) this.plugin.wakeAt(new Date(Math.min(...nextDue)));
 		if (!hero && sections.length === 0 && !boarded) {
 			renderEmpty(root, 'hourglass', strings.t('emptyTitle'), strings.t('emptyText'));
 			return;

@@ -89,15 +89,15 @@ test('waiting and finished steps are not work; deadlines without estimates are c
 	assert.equal(plan.unestimated, 1);
 });
 
-test('overdue work comes first today and is marked overdue, not on time', () => {
+test('overdue work is marked overdue, not on time, and gets today\'s hours after work that can still be on time', () => {
 	const plan = planToday([deadline('Soon', '2026-12-09', 60), deadline('Late', '2026-12-01', 90)], OPTS);
-	assert.deepEqual(plan.jobs.map(j => j.title), ['Late', 'Soon']);
-	assert.equal(plan.jobs[0].overdue, true);
-	assert.equal(plan.jobs[0].today, 90);
-	assert.equal(plan.jobs[0].slack, -90);
+	assert.deepEqual(plan.jobs.map(j => j.title), ['Soon', 'Late']);
+	assert.equal(plan.jobs[1].overdue, true);
+	assert.deepEqual(plan.jobs.map(j => j.today), [60, 90]);
+	assert.ok(plan.jobs[1].slack < 0);
 	assert.equal(plan.late, 1);
 	// Soon by the end of Dec 8: two days of 3 h. Overdue work does not count against it.
-	assert.equal(plan.jobs[1].slack, 2 * 180 - 60);
+	assert.equal(plan.jobs[0].slack, 2 * 180 - 60);
 });
 
 test('visible rows: today\'s work, the first that will not fit, then the next up to the limit', () => {

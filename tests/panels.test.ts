@@ -1,9 +1,12 @@
 // The sidebar, the Bases view and the plugin's timers, run for real against the obsidian stub.
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Modal } from 'obsidian';
 import { sampleFiles } from '../src/sample';
 import { day, flush, start, timers, type FakeEl } from './harness';
+
+// Each test builds its notes from the clock; start every test at the same moment.
+afterEach(() => timers.reset());
 
 const texts = (el: FakeEl) => el.all().map(e => e.text).filter(Boolean);
 

@@ -45,8 +45,6 @@ export interface Plan {
 	remainingMinutes: number;
 	/** With `largerEstimate`: the deadline's own estimate beyond what its steps cover, work not split into steps yet. */
 	unsplitMinutes: number;
-	/** The deadline's own estimate beyond what its steps cover, whatever the setting. For a deadline inside another one. */
-	beyondSteps?: number;
 	/** remainingMinutes spread over the days left (today counts as one day). */
 	minutesPerDay: number;
 	/** More work a day than the user said they can give. */
@@ -83,22 +81,42 @@ export function subtasksOf(parentPath: string, tasks: readonly TaskDetail[], res
 }
 
 /**
- * Minutes tracked on a task: TaskNotes' total, or its finished entries when that is more. With `now`, a timer
- * still running counts up to now as well, the same way `trackedToday` counts it, so the work left and
- * today's hours go down together.
+ * Minutes tracked on a task: TaskNotes' total when it has one (read as is, as in 0.5.0), otherwise its entries
+ * added up. With `now`, a timer still running (the last entry, started and not ended) counts up to now on
+ * top, the same way `trackedToday` counts it, so the work left and today's hours go down together.
  */
 export function trackedMinutes(t: TaskDetail, now?: Date): number {
-	const total = typeof t.totalTrackedTime === 'number' && t.totalTrackedTime > 0 ? t.totalTrackedTime : 0;
-	let closed = 0, running = 0;
-	for (const e of t.timeEntries ?? []) {
-		if (typeof e.duration === 'number') closed += e.duration;
-		else if (e.startTime && e.endTime) closed += Math.max(0, (Date.parse(e.endTime) - Date.parse(e.startTime)) / 60000);
-		else if (e.startTime && now) {
-			const start = Date.parse(e.startTime);
-			if (!isNaN(start)) running += Math.max(0, (now.getTime() - start) / 60000);
-		}
+	const entries = t.timeEntries ?? [];
+	const running = now ? runningMinutes(entries, now) : 0;
+	if (typeof t.totalTrackedTime === 'number' && t.totalTrackedTime > 0) return Math.round(t.totalTrackedTime + running);
+	let sum = 0;
+	const last = entries[entries.length - 1];
+	for (const e of entries) {
+		if (e === last && isRunning(e)) continue;
+		if (typeof e.duration === 'number') sum += e.duration;
+		else if (e.startTime && e.endTime) sum += Math.max(0, (Date.parse(e.endTime) - Date.parse(e.startTime)) / 60000);
 	}
-	return Math.round(Math.max(total, closed) + running);
+	return Math.round(sum + running);
+}
+
+type Entry = NonNullable<TaskDetail['timeEntries']>[number];
+
+/** A timer still going: started, not ended. Only the last entry can be one. */
+function isRunning(e: Entry | undefined): e is Entry & { startTime: string } {
+	return !!e && !!e.startTime && !e.endTime;
+}
+
+function runningMinutes(entries: readonly Entry[], now: Date): number {
+	const last = entries[entries.length - 1];
+	if (!isRunning(last)) return 0;
+	const start = Date.parse(last.startTime);
+	return isNaN(start) ? 0 : Math.max(0, (now.getTime() - start) / 60000);
+}
+
+/** A timer is running on this task now. */
+export function hasRunningTimer(t: TaskDetail): boolean {
+	const entries = t.timeEntries ?? [];
+	return isRunning(entries[entries.length - 1]);
 }
 
 export function estimateOf(t: TaskDetail): number {
@@ -109,93 +127,45 @@ export function remainingOf(t: TaskDetail, now?: Date): number {
 	return Math.max(0, estimateOf(t) - trackedMinutes(t, now));
 }
 
-/** Finished entries that touch a day, worked out once per task per day: a vault keeps years of entries. */
-const dayCache = new WeakMap<TaskDetail, { day: string; closed: number; running: number[] }>();
+/** Today's finished entries per task, worked out once per task object and day: a vault keeps years of entries. */
+const dayCache = new WeakMap<TaskDetail, { day: string; closed: number }>();
 
 function ymd(d: Date): string {
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Minutes of a task's time entries that fall today, up to now; a running timer counts until now. */
+/**
+ * Minutes of a task's time entries that fall today, up to now; a running timer counts until now.
+ * Entries are kept oldest first, so it reads from the newest back and stops at the first that ended
+ * before yesterday (in any time zone, an ISO date older than that cannot touch today).
+ */
 export function trackedToday(t: TaskDetail, now: Date): number {
 	const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	// The next calendar midnight, not 24 hours on: a day can be 23 or 25 hours long.
+	const to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
 	const day = ymd(from);
+	const entries = t.timeEntries ?? [];
 	let c = dayCache.get(t);
 	if (!c || c.day !== day) {
-		// ISO strings sort by date: an entry that ended before yesterday (any time zone) cannot touch today.
 		const floor = ymd(new Date(from.getFullYear(), from.getMonth(), from.getDate() - 1));
-		c = { day, closed: 0, running: [] };
-		for (const e of t.timeEntries ?? []) {
-			if (!e.startTime || (e.endTime && e.endTime.slice(0, 10) < floor)) continue;
-			const start = Date.parse(e.startTime);
-			if (isNaN(start)) continue;
-			if (!e.endTime) {
-				c.running.push(start);
-				continue;
-			}
-			const end = Date.parse(e.endTime);
-			if (isNaN(end)) continue;
-			const dayEnd = from.getTime() + 24 * 3600000;
-			c.closed += Math.max(0, Math.min(end, dayEnd) - Math.max(start, from.getTime())) / 60000;
+		c = { day, closed: 0 };
+		for (let i = entries.length - 1; i >= 0; i--) {
+			const e = entries[i];
+			if (e.endTime && e.endTime.slice(0, 10) < floor) break;
+			if (!e.startTime || !e.endTime) continue;
+			const start = Date.parse(e.startTime), end = Date.parse(e.endTime);
+			if (isNaN(start) || isNaN(end)) continue;
+			c.closed += Math.max(0, Math.min(end, to.getTime()) - Math.max(start, from.getTime())) / 60000;
 		}
 		dayCache.set(t, c);
 	}
-	let sum = c.closed;
-	for (const start of c.running) sum += Math.max(0, now.getTime() - Math.max(start, from.getTime())) / 60000;
-	return Math.round(sum);
-}
-
-/**
- * Work below a task, through every level of its subtasks. `work`: minutes left; a task with steps is its
- * steps' work plus any of its own estimate they do not cover. `cover`: how much of an estimate the task
- * and everything under it accounts for, done or not.
- */
-export interface Tree {
-	work(t: TaskDetail): number;
-	cover(t: TaskDetail): number;
-}
-
-/** Without a task index: one level, as the steps' own estimates. */
-export function flatTree(o: PlanOptions): Tree {
-	return {
-		work: t => (isDone(t.status, o.completed) ? 0 : remainingOf(t, o.now)),
-		cover: t => Math.max(estimateOf(t), trackedMinutes(t, o.now)),
-	};
-}
-
-/** Through every level, with `kids` giving a task's subtasks. Each task is worked out once; loops count as nothing. */
-export function deepTree(kids: (t: TaskDetail) => readonly TaskDetail[], o: PlanOptions): Tree {
-	const work = new Map<TaskDetail, number>(), cover = new Map<TaskDetail, number>();
-	const busy = new Set<TaskDetail>();
-	const open = (t: TaskDetail) => kids(t).filter(k => !k.archived);
-	const coverOf = (t: TaskDetail): number => {
-		const known = cover.get(t);
-		if (known !== undefined) return known;
-		if (busy.has(t)) return 0;
-		busy.add(t);
-		const below = open(t).reduce((n, k) => n + coverOf(k), 0);
-		busy.delete(t);
-		const v = Math.max(estimateOf(t), trackedMinutes(t, o.now), below);
-		cover.set(t, v);
-		return v;
-	};
-	const workOf = (t: TaskDetail): number => {
-		const known = work.get(t);
-		if (known !== undefined) return known;
-		if (busy.has(t) || isDone(t.status, o.completed)) return 0;
-		busy.add(t);
-		const list = open(t);
-		let v: number;
-		if (list.length === 0) v = remainingOf(t, o.now);
-		else {
-			const covered = list.reduce((n, k) => n + coverOf(k), 0);
-			v = list.reduce((n, k) => n + workOf(k), 0) + Math.max(0, estimateOf(t) - covered - trackedMinutes(t, o.now));
-		}
-		busy.delete(t);
-		work.set(t, v);
-		return v;
-	};
-	return { work: workOf, cover: coverOf };
+	let running = 0;
+	const last = entries[entries.length - 1];
+	if (isRunning(last)) {
+		const start = Date.parse(last.startTime);
+		if (!isNaN(start)) running = Math.max(0, now.getTime() - Math.max(start, from.getTime())) / 60000;
+	}
+	return Math.round(c.closed + running);
 }
 
 export function isWaiting(t: TaskDetail, marker: string): boolean {
@@ -215,7 +185,7 @@ export function waitingDaysOf(t: TaskDetail, now: Date): number | null {
  * The plan under one deadline. Each open step gets a latest start day: its own due date
  * (or the parent's) minus the buffer, minus the days its remaining work needs at minutesPerDay.
  */
-export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: PlanOptions, tree: Tree = flatTree(o)): Plan | null {
+export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: PlanOptions): Plan | null {
 	const parentDue = parseDue(parent.due);
 	const kids = subtasks.filter(t => !t.archived);
 	const today = startOfDay(o.now);
@@ -225,12 +195,12 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 		const remaining = remainingOf(parent, o.now);
 		if (remaining === 0) return null;
 		const perDay = Math.ceil(remaining / daysLeft);
-		return { steps: [], doneSteps: 0, openSteps: 0, remainingMinutes: remaining, unsplitMinutes: remaining, beyondSteps: remaining, minutesPerDay: perDay, tight: perDay > o.minutesPerDay };
+		return { steps: [], doneSteps: 0, openSteps: 0, remainingMinutes: remaining, unsplitMinutes: remaining, minutesPerDay: perDay, tight: perDay > o.minutesPerDay };
 	}
 
 	const steps: Step[] = kids.map(t => {
 		const done = isDone(t.status, o.completed);
-		const remaining = done ? 0 : tree.work(t);
+		const remaining = done ? 0 : remainingOf(t, o.now);
 		const due = parseDue(t.due) ?? parentDue;
 		let startBy: Date | null = null;
 		let finishBy: Date | null = null;
@@ -258,9 +228,8 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 	// with 7 h of estimated steps still has 8 h nobody has split out yet: the larger of the two counts.
 	// The steps cover their whole estimates (or the time tracked on them, if more), done or not, so time
 	// tracked on a step never comes back as unsplit work; time tracked on the deadline itself comes off it.
-	const covered = kids.reduce((n, t) => n + tree.cover(t), 0);
-	const beyond = Math.max(0, estimateOf(parent) - covered - trackedMinutes(parent, o.now));
-	const unsplit = o.largerEstimate ? beyond : 0;
+	const covered = kids.reduce((n, t) => n + Math.max(estimateOf(t), trackedMinutes(t, o.now)), 0);
+	const unsplit = o.largerEstimate ? Math.max(0, estimateOf(parent) - covered - trackedMinutes(parent, o.now)) : 0;
 	const remaining = inSteps + unsplit;
 	const perDay = Math.ceil(remaining / daysLeft);
 	return {
@@ -269,7 +238,6 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 		openSteps: steps.filter(s => s.state !== 'done').length,
 		remainingMinutes: remaining,
 		unsplitMinutes: unsplit,
-		beyondSteps: beyond,
 		minutesPerDay: perDay,
 		tight: remaining > 0 && perDay > o.minutesPerDay,
 	};

@@ -75,7 +75,7 @@ export class CountdownSidebar extends ItemView {
 		}
 		const o: RenderOptions = { strings, now, open: (path, evt) => void this.app.workspace.openLinkText(path, '', Keymap.isModEvent(evt)) };
 		// Today first: it plans across every deadline, not only the ones that fit the list. Waiting steps are its chase rows.
-		const today = this.plugin.today(main, now, deadlineRoots(this.plugin.index, { tags }));
+		const today = this.plugin.today(main, now, deadlineRoots(this.plugin.index, { tags, now }));
 		const shown = renderToday(body, today, waiting, o);
 		const boarded = shown !== null;
 		const hero = pickHero(items);

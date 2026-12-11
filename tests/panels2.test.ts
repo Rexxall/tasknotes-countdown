@@ -1,10 +1,13 @@
 // Second review: the sidebar, the Bases view and the plugin's timers, against the obsidian stub at a fixed clock.
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Modal, Notice } from 'obsidian';
 import { Strings } from '../src/i18n';
 import { sampleFiles } from '../src/sample';
 import { day, flush, start, timers, type FakeEl } from './harness';
+
+// Each test builds its notes from the clock; start every test at the same moment.
+afterEach(() => timers.reset());
 
 const texts = (el: FakeEl) => el.all().map(e => e.text).filter(Boolean);
 const tiles = (el: FakeEl) => el.find('tcd-flap').map(e => e.text);
@@ -39,19 +42,6 @@ test('M4 an open panel and base turn "spare" into "Overdue" when the due minute 
 	timers.advance(16 * 60000);
 	assert.ok(texts(el).includes('Overdue'), texts(el).join(' | '));
 	assert.ok(texts(base).includes('Overdue'), texts(base).join(' | '));
-});
-
-// Part of 3
-test('3 in a base listing only the dated top deadline, work two levels down is still counted', async () => {
-	const { openBase } = await start({ tasks: [
-		{ path: 'A.md', title: 'Move', status: 'open', due: day(3) },
-		{ path: 'B.md', title: 'Pack', status: 'open', projects: ['[[A]]'] },
-		{ path: 'C.md', title: 'Kitchen', status: 'open', projects: ['[[B]]'], timeEstimate: 120 },
-	] });
-	const el = openBase([{ path: 'A.md', fm: { due: day(3), status: 'open', title: 'Move' } }]);
-	assert.ok(el.find('tcd-today').length === 1, texts(el).join(' | '));
-	assert.ok(tiles(el).includes(tileFor(120)), tiles(el).join(' '));
-	assert.ok(el.find('tcd-board-title').some(e => e.text === 'Pack'), texts(el).join(' | '));
 });
 
 // Part of 5

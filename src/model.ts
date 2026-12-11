@@ -1,6 +1,6 @@
 import type { App } from 'obsidian';
 import { basename, countdown, dayDiff, isDone, matchesTags, parseDue, type CountdownItem } from './core';
-import { deepTree, elapsedFraction, estimateOf, finishOffset, isWaiting, linkTarget, nestedPaths, planFor, trackedToday, waitingDaysOf, type PlanOptions, type Resolver, type TaskDetail } from './plan';
+import { elapsedFraction, estimateOf, finishOffset, isWaiting, linkTarget, nestedPaths, planFor, trackedToday, waitingDaysOf, type PlanOptions, type Resolver, type TaskDetail } from './plan';
 
 /**
  * One read of TaskNotes' tasks, shared by every view. Rebuilt after TaskNotes reports a change,
@@ -12,6 +12,7 @@ export class TaskIndex {
 	private byPath = new Map<string, TaskDetail>();
 	private children = new Map<string, TaskDetail[]>();
 	private parentOf = new Map<string, string>();
+	private parentsOf = new Map<string, string[]>();
 
 	constructor(private app: App) {}
 
@@ -22,27 +23,25 @@ export class TaskIndex {
 		this.byPath = new Map(tasks.map(t => [t.path, t]));
 		this.children.clear();
 		this.parentOf.clear();
+		this.parentsOf.clear();
 		for (const t of tasks) {
+			const parents: string[] = [];
 			for (const p of t.projects ?? []) {
 				const parent = this.resolve(linkTarget(p), t.path);
-				if (!parent || parent === t.path || !this.byPath.has(parent)) continue;
+				if (!parent || parent === t.path || !this.byPath.has(parent) || parents.includes(parent)) continue;
+				parents.push(parent);
 				if (!this.children.has(parent)) this.children.set(parent, []);
 				this.children.get(parent)!.push(t);
 				if (!this.parentOf.has(t.path)) this.parentOf.set(t.path, parent);
 			}
+			if (parents.length) this.parentsOf.set(t.path, parents);
 		}
 		this.loaded = true;
 	}
 
 	/** Paths of the tasks this one names in its projects (its parents), in the index. */
-	parents(path: string): string[] {
-		const t = this.byPath.get(path);
-		const out: string[] = [];
-		for (const p of t?.projects ?? []) {
-			const parent = this.resolve(linkTarget(p), path);
-			if (parent && parent !== path && this.byPath.has(parent) && !out.includes(parent)) out.push(parent);
-		}
-		return out;
+	parents(path: string): readonly string[] {
+		return this.parentsOf.get(path) ?? [];
 	}
 
 	get(path: string): TaskDetail | undefined {
@@ -72,20 +71,17 @@ export interface Arranged {
  */
 export function arrange(items: CountdownItem[], index: TaskIndex, plan: PlanOptions, urgentDays = 3): Arranged {
 	if (!index.loaded) return { main: items, waiting: [] };
-	const tree = deepTree(t => index.subtasks(t.path), plan);
-	const estimated = (t: TaskDetail, seen: Set<string>): boolean => {
-		if (seen.has(t.path)) return false;
-		seen.add(t.path);
-		return estimateOf(t) > 0 || index.subtasks(t.path).some(k => !k.archived && estimated(k, seen));
-	};
+	// One level, as in 0.5.0: a deadline counts as estimated when it or one of its steps has an estimate.
+	const estimated = (t: TaskDetail): boolean => estimateOf(t) > 0 || index.subtasks(t.path).some(k => !k.archived && estimateOf(k) > 0);
 	for (const item of items) {
 		const task = index.get(item.path);
 		if (!task) continue;
 		if (item.done) item.finishedEarly = finishOffset(task);
 		else {
 			const subtasks = index.subtasks(item.path);
-			item.plan = planFor(task, subtasks, plan, tree);
-			item.estimated = estimated(task, new Set());
+			item.plan = planFor(task, subtasks, plan);
+			item.estimated = estimated(task);
+			item.ownEstimate = estimateOf(task) > 0;
 			item.elapsed = elapsedFraction(task, plan.now);
 		}
 		if (!item.done && isWaiting(task, plan.waitingMarker)) {
@@ -125,9 +121,10 @@ export function sidebarItems(index: TaskIndex, o: { now: Date; urgentDays: numbe
 		if (t.archived || isDone(t.status, o.completed)) continue;
 		const parent = index.parent(t.path);
 		if (!matchesTags(t.tags, o.tags) && !(parent && matchesTags(parent.tags, o.tags))) continue;
-		const due = parseDue(t.due) ?? (parent ? parseDue(parent.due) : null);
+		const own = parseDue(t.due);
+		const due = own ?? (parent ? parseDue(parent.due) : null);
 		if (!due) continue;
-		out.push({ path: t.path, title: t.title?.trim() || basename(t.path), due, done: false, countdown: countdown(due, o.now, o.urgentDays) });
+		out.push({ path: t.path, title: t.title?.trim() || basename(t.path), due, dueFromParent: !own || undefined, done: false, countdown: countdown(due, o.now, o.urgentDays) });
 	}
 	return out.sort((a, b) => a.due.at.getTime() - b.due.at.getTime() || a.title.localeCompare(b.title));
 }
@@ -149,10 +146,13 @@ export function recentlyFinished(index: TaskIndex, o: { now: Date; completed: re
 }
 
 /** Every deadline the sidebar plans for, open or done: undated steps come in through their parents. */
-export function deadlineRoots(index: TaskIndex, o: { tags: readonly string[] }): string[] {
+export function deadlineRoots(index: TaskIndex, o: { tags: readonly string[]; now: Date }): string[] {
 	const out: string[] = [];
+	// Finished before yesterday: no time can have been tracked on it today. A string compare, no date parsing.
+	const y = new Date(o.now.getFullYear(), o.now.getMonth(), o.now.getDate() - 1);
+	const floor = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
 	for (const t of index.tasks) {
-		if (t.archived || !parseDue(t.due)) continue;
+		if (t.archived || (t.completedDate && t.completedDate.slice(0, 10) < floor) || !parseDue(t.due)) continue;
 		const parent = index.parent(t.path);
 		if (matchesTags(t.tags, o.tags) || (parent && matchesTags(parent.tags, o.tags))) out.push(t.path);
 	}

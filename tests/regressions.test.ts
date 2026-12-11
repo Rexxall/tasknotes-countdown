@@ -104,9 +104,10 @@ test('4 only today\'s entries count, a running timer counts up to now, and a ste
 	const now = new Date(2026, 11, 7, 14, 0);
 	const tasks = [
 		T('A', { due: '2026-12-10', timeEstimate: 300 }),
+		// Oldest first, as TaskNotes keeps them.
 		T('S', { projects: ['[[A]]'], timeEntries: [
-			{ startTime: '2026-12-06T22:00:00', endTime: '2026-12-07T01:00:00' }, // 60 min after midnight
 			{ startTime: '2026-12-05T09:00:00', endTime: '2026-12-05T10:00:00' }, // another day
+			{ startTime: '2026-12-06T22:00:00', endTime: '2026-12-07T01:00:00' }, // 60 min after midnight
 			{ startTime: '2026-12-07T13:30:00' }, // still running: 30 min
 		] }),
 		T('Other', { timeEntries: [{ startTime: '2026-12-07T08:00:00', endTime: '2026-12-07T09:00:00' }] }),

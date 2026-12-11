@@ -265,7 +265,7 @@ export class Strings {
 	/** Accessible name of a row in Today. */
 	todayRow(title: string, minutes: number, slack: number, finishBy?: string, overdue = false): string {
 		const parts = [title];
-		if (minutes <= 0 && finishBy) parts.push(this.lang === 'zh' ? `${finishBy}前完成` : this.lang === 'ja' ? `${finishBy}までに完了` : `finish by ${finishBy}`);
+		if (minutes <= 0 && finishBy && !overdue) parts.push(this.lang === 'zh' ? `${finishBy}前完成` : this.lang === 'ja' ? `${finishBy}までに完了` : `finish by ${finishBy}`);
 		// The same minutes as the tile it stands for, not rounded to the half hour.
 		if (minutes > 0) parts.push(this.lang === 'zh' ? `今天 ${this.minutes(minutes)}` : this.lang === 'ja' ? `今日${this.minutes(minutes)}` : `${this.minutes(minutes)} today`);
 		parts.push(overdue ? this.t('overdue') : this.slack(slack));
