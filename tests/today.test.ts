@@ -70,8 +70,8 @@ test('today goes to the job with the earliest finish day, and everything fits', 
 });
 
 test('a deadline that cannot fit is short by the exact amount, even when each pace alone looks fine', () => {
-	// Each alone needs under 3 h a day; together by Dec 9 they need 12 h in 9 h.
-	const plan = planToday([deadline('A', '2026-12-10', 360), deadline('B', '2026-12-10', 360)], OPTS);
+	// Each alone needs under 3 h a day; together by the end of Dec 9 they need 12 h in 9 h, even without the buffer.
+	const plan = planToday([deadline('A', '2026-12-09', 360), deadline('B', '2026-12-09', 360)], OPTS);
 	assert.equal(plan.jobs[1].slack, 3 * 180 - 720);
 	assert.equal(plan.need, 240);
 	assert.ok(plan.need > plan.capacity);

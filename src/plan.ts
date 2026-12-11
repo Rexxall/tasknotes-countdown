@@ -81,18 +81,17 @@ export function subtasksOf(parentPath: string, tasks: readonly TaskDetail[], res
 }
 
 /**
- * Minutes tracked on a task: TaskNotes' total when it has one (read as is, as in 0.5.0), otherwise its entries
- * added up. With `now`, a timer still running (the last entry, started and not ended) counts up to now on
- * top, the same way `trackedToday` counts it, so the work left and today's hours go down together.
+ * Minutes tracked on a task: TaskNotes' total when it has one (read as is, as in 0.5.0), otherwise its finished
+ * entries added up. With `now`, timers still running (an entry started and not ended, anywhere in the list)
+ * count up to now on top, the same way `trackedToday` counts them, so the work left and today's hours go down
+ * together.
  */
 export function trackedMinutes(t: TaskDetail, now?: Date): number {
-	const entries = t.timeEntries ?? [];
-	const running = now ? runningMinutes(entries, now) : 0;
+	const running = now ? runningMinutes(t, now) : 0;
 	if (typeof t.totalTrackedTime === 'number' && t.totalTrackedTime > 0) return Math.round(t.totalTrackedTime + running);
 	let sum = 0;
-	const last = entries[entries.length - 1];
-	for (const e of entries) {
-		if (e === last && isRunning(e)) continue;
+	for (const e of t.timeEntries ?? []) {
+		if (isRunning(e)) continue;
 		if (typeof e.duration === 'number') sum += e.duration;
 		else if (e.startTime && e.endTime) sum += Math.max(0, (Date.parse(e.endTime) - Date.parse(e.startTime)) / 60000);
 	}
@@ -101,22 +100,36 @@ export function trackedMinutes(t: TaskDetail, now?: Date): number {
 
 type Entry = NonNullable<TaskDetail['timeEntries']>[number];
 
-/** A timer still going: started, not ended. Only the last entry can be one. */
+/** A timer still going: started, not ended. */
 function isRunning(e: Entry | undefined): e is Entry & { startTime: string } {
 	return !!e && !!e.startTime && !e.endTime;
 }
 
-function runningMinutes(entries: readonly Entry[], now: Date): number {
-	const last = entries[entries.length - 1];
-	if (!isRunning(last)) return 0;
-	const start = Date.parse(last.startTime);
-	return isNaN(start) ? 0 : Math.max(0, (now.getTime() - start) / 60000);
+/** Start times of the timers running on a task, found once per task object (TaskNotes hands new objects on change). */
+const runningCache = new WeakMap<TaskDetail, number[]>();
+
+function runningStarts(t: TaskDetail): number[] {
+	let starts = runningCache.get(t);
+	if (!starts) {
+		starts = [];
+		for (const e of t.timeEntries ?? []) {
+			if (!isRunning(e)) continue;
+			const start = Date.parse(e.startTime);
+			if (!isNaN(start)) starts.push(start);
+		}
+		runningCache.set(t, starts);
+	}
+	return starts;
+}
+
+/** Minutes of running timers up to now, from `from` on when given. */
+function runningMinutes(t: TaskDetail, now: Date, from = -Infinity): number {
+	return runningStarts(t).reduce((n, start) => n + Math.max(0, now.getTime() - Math.max(start, from)) / 60000, 0);
 }
 
 /** A timer is running on this task now. */
 export function hasRunningTimer(t: TaskDetail): boolean {
-	const entries = t.timeEntries ?? [];
-	return isRunning(entries[entries.length - 1]);
+	return runningStarts(t).length > 0;
 }
 
 export function estimateOf(t: TaskDetail): number {
@@ -160,12 +173,7 @@ export function trackedToday(t: TaskDetail, now: Date): number {
 		}
 		dayCache.set(t, c);
 	}
-	let running = 0;
-	const last = entries[entries.length - 1];
-	if (isRunning(last)) {
-		const start = Date.parse(last.startTime);
-		if (!isNaN(start)) running = Math.max(0, now.getTime() - Math.max(start, from.getTime())) / 60000;
-	}
+	const running = runningMinutes(t, now, from.getTime());
 	return Math.round(c.closed + running);
 }
 

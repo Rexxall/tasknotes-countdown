@@ -145,38 +145,81 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		return total;
 	};
 
-	// Each job's finish moment is settled before ordering, by one rule that looks at the job alone: the
-	// buffered moment while the job by itself still fits before it, the real deadline otherwise. Ordering by
-	// the settled moment keeps earliest-finish-first true; nothing changes a moment after this.
-	const finishOf = (d: Draft): Date => (d.target.at.getTime() > now.getTime() && available(d.target.at, DAY_MINUTES) >= d.minutes ? d.target.at : d.target.due);
-	const drafts = [...byPath.values()].map(d => ({ d, finishBy: finishOf(d) }));
-	drafts.sort((a, b) => a.finishBy.getTime() - b.finishBy.getTime() || a.d.target.due.getTime() - b.d.target.due.getTime() || a.d.minutes - b.d.minutes || a.d.title.localeCompare(b.d.title));
-	const live: Job[] = [], lost: Job[] = [];
-	const changes: number[] = [endOfToday.getTime()];
-	const checks: Array<{ at: Date; total: number }> = [];
-	let total = 0;
-	for (const { d, finishBy } of drafts) {
-		const job: Job = { path: d.path, title: d.title, parentTitle: d.parentTitle, unsplit: d.unsplit, finishBy, due: d.target.due, overdue: d.target.due.getTime() <= now.getTime(), late: false, minutes: d.minutes, today: 0, slack: 0 };
-		if (job.overdue || available(job.due, DAY_MINUTES) < total + job.minutes) {
-			job.late = true;
-			job.finishBy = job.due;
-			job.slack = Math.min(-1, available(job.due, capacity) - total - job.minutes);
-			lost.push(job);
+	// 1. Who can still be on time is decided by real due moments only, across all the work: earliest due
+	// first, and when the work so far no longer fits before a due moment even working round the clock, the
+	// longest piece so far is set apart (Moore–Hodgson). That marks the fewest pieces late, and never one that
+	// could be on time. Overdue work is set apart from the start.
+	const order = [...byPath.values()].sort((x, y) => x.target.due.getTime() - y.target.due.getTime() || x.minutes - y.minutes || x.title.localeCompare(y.title));
+	const setApart = new Set<Draft>();
+	let kept: Draft[] = [];
+	let sum = 0;
+	for (const d of order) {
+		if (d.target.due.getTime() <= now.getTime()) {
+			setApart.add(d);
 			continue;
 		}
-		total += job.minutes;
-		job.slack = available(job.finishBy, capacity) - total;
+		kept.push(d);
+		sum += d.minutes;
+		if (sum > available(d.target.due, DAY_MINUTES)) {
+			const longest = kept.reduce((x, y) => (y.minutes > x.minutes || (y.minutes === x.minutes && y.target.due.getTime() > x.target.due.getTime()) ? y : x));
+			kept = kept.filter(x => x !== longest);
+			sum -= longest.minutes;
+			setApart.add(longest);
+		}
+	}
+
+	// 2. Buffers are a wish, applied across all the work at once. Keep the buffer for the k earliest-due pieces
+	// (the rest go by their real due), with k as large as both fits round the clock and fits in the hours a day.
+	// Fewer buffers never need more hours, so the largest such k is found by halving. With none kept, this is
+	// the pace for the real due moments, which always has an answer.
+	// Each plan is worked earliest target first. A plan that meets its targets meets the real due moments too.
+	type Target2 = { d: Draft; at: Date };
+	const targetsFor = (k: number): Target2[] => kept
+		.map((d, i) => ({ d, at: i < k && d.target.at.getTime() > now.getTime() ? d.target.at : d.target.due }))
+		.sort((x, y) => x.at.getTime() - y.at.getTime() || x.d.target.due.getTime() - y.d.target.due.getTime());
+	const runningTotals = (targets: Target2[]) => {
+		let t = 0;
+		return targets.map(x => ({ d: x.d, at: x.at, total: (t += x.d.minutes) }));
+	};
+	const fits = (targets: Target2[], perDay: number) => runningTotals(targets).every(c => available(c.at, perDay) >= c.total);
+	const needFor = (targets: Target2[]): number => {
+		let lo = 0, hi = DAY_MINUTES;
+		while (lo < hi) {
+			const mid = Math.floor((lo + hi) / 2);
+			if (fits(targets, mid)) hi = mid;
+			else lo = mid + 1;
+		}
+		return lo;
+	};
+	let lowK = 0, highK = kept.length;
+	while (lowK < highK) {
+		const mid = Math.ceil((lowK + highK) / 2);
+		const t = targetsFor(mid);
+		if (fits(t, DAY_MINUTES) && needFor(t) <= capacity) lowK = mid;
+		else highK = mid - 1;
+	}
+	const targets = targetsFor(lowK);
+	const need = needFor(targets);
+
+	// 3. Rows, in the plan's order: the moment each piece is planned by (its buffer while kept) and what it has
+	// to spare by then at the hours a day, so the rows and the line on top read the same. Today's hours follow
+	// this order, then go to work set apart.
+	const changes: number[] = [endOfToday.getTime()];
+	const toJob = (d: Draft, finishBy: Date, late: boolean): Job => ({ path: d.path, title: d.title, parentTitle: d.parentTitle, unsplit: d.unsplit, finishBy, due: d.target.due, overdue: d.target.due.getTime() <= now.getTime(), late, minutes: d.minutes, today: 0, slack: 0 });
+	const live: Job[] = [];
+	for (const { d, at, total } of runningTotals(targets)) {
+		const job = toJob(d, at, false);
+		job.slack = available(at, capacity) - total;
 		live.push(job);
-		checks.push({ at: job.finishBy, total });
-		// Moments the verdict can flip by the clock alone: the buffer can no longer be kept, the work no longer fits.
-		changes.push(job.due.getTime(), d.target.at.getTime(), d.target.at.getTime() - d.minutes * 60000, job.due.getTime() - total * 60000);
+		// Moments the reading can change by the clock alone: a due moment, a buffer, the last minute the work fits.
+		changes.push(d.target.due.getTime(), d.target.at.getTime(), d.target.at.getTime() - total * 60000, d.target.due.getTime() - total * 60000);
 	}
-	let lo = 0, hi = DAY_MINUTES;
-	while (lo < hi) {
-		const mid = Math.floor((lo + hi) / 2);
-		if (checks.every(c => available(c.at, mid) >= c.total)) hi = mid;
-		else lo = mid + 1;
-	}
+	const lost = order.filter(d => setApart.has(d)).map(d => {
+		const job = toJob(d, d.target.due, true);
+		job.slack = Math.min(-1, available(d.target.due, capacity) - d.minutes);
+		return job;
+	});
+	const late = lost.length;
 
 	// Today's hours go first to what can still be on time, then to the rest; never past what is left of the day.
 	const jobs = [...live, ...lost];
@@ -192,7 +235,7 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		else changes.push(endOfToday.getTime() - (capacity - worked) * 60000);
 	}
 	const future = changes.filter(t => t > now.getTime());
-	return { capacity, need: lo, jobs, unestimated, late: lost.length, nextChange: future.length ? new Date(Math.min(...future)) : null };
+	return { capacity, need, jobs, unestimated, late, nextChange: future.length ? new Date(Math.min(...future)) : null };
 }
 
 function min(a: Date, b: Date): Date {

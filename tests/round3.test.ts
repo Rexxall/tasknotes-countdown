@@ -106,13 +106,14 @@ test('G-M6 a shared step does not take an old date from a finished deadline', ()
 });
 
 // Medium 5: the fast path
-test('G-M5 TaskNotes\' total is read without going through the entries', () => {
+test('G-M5 TaskNotes\' total is used as is, and the entries are read once per task, not on every call', () => {
 	let reads = 0;
 	const list = Array.from({ length: 5 }, (_, i) => ({ startTime: `2025-01-0${i + 1}T09:00:00`, endTime: `2025-01-0${i + 1}T10:00:00` }));
 	const entries = new Proxy(list, { get(t, k, r) { if (k !== 'length' && typeof k === 'string' && /^\d+$/.test(k)) reads++; return Reflect.get(t, k, r); } });
 	const t: TaskDetail = { path: 'a', timeEstimate: 120, totalTrackedTime: 60, timeEntries: entries };
-	assert.equal(plan.trackedMinutes(t, NOW), 60);
-	assert.ok(reads <= 1, `${reads} entries read`);
+	// Running timers may sit anywhere in the list (round 5), so the entries are read once per task, then remembered.
+	for (let i = 0; i < 10; i++) assert.equal(plan.trackedMinutes(t, NOW), 60);
+	assert.ok(reads <= list.length, `${reads} entry reads for 10 calls on ${list.length} entries`);
 });
 
 // Low 1

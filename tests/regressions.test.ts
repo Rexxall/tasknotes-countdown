@@ -58,7 +58,7 @@ test('2 a step dated after its deadline is planned by the deadline, so Today agr
 	const parent = deadline('Parent', '2026-12-12', undefined, [step('Only step', 'Parent', { due: '2026-12-31', timeEstimate: 600 })], PLAN, now);
 	assert.equal(parent.plan!.minutesPerDay, 300);
 	const plan = planToday([parent], { ...OPTS, now });
-	assert.ok(plan.jobs[0].finishBy.getTime() < new Date(2026, 11, 13).getTime(), 'finished by the parent\'s day');
+	assert.ok(plan.jobs[0].finishBy.getTime() <= new Date(2026, 11, 13).getTime(), 'finished by the end of the parent\'s day');
 	assert.ok(plan.need >= parent.plan!.minutesPerDay, `Today needs ${plan.need} min a day, the card ${parent.plan!.minutesPerDay}`);
 	assert.ok(plan.need > plan.capacity);
 });
