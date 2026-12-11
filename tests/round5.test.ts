@@ -53,6 +53,28 @@ test('R5 brute force: Today marks exactly as few jobs late as any order of work 
 		const ref = fewestLate(now, items.map(i => ({ due: dueEnd(stamp(i.due.at).slice(0, i.due.hasTime ? 16 : 10)), minutes: i.plan!.remainingMinutes })));
 		assert.equal(p.late, ref, `case ${i} at ${stamp(now)}, buffer ${bufferDays}: ${items.map(it => `${stamp(it.due.at)}${it.due.hasTime ? '' : '(day)'} ${it.plan!.remainingMinutes}m`).join(', ')}`);
 		if (ref > 0) withLate++;
+		// Every row's slack, worked out independently: hours a day until the moment, minus the work before it.
+		const capUntil = (t: Date, perDay: number) => {
+			let total = 0;
+			for (let d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); d.getTime() < t.getTime(); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+				const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+				const from = Math.max(d.getTime(), now.getTime()), to = Math.min(end.getTime(), t.getTime());
+				if (to > from) total += Math.min(perDay, Math.floor((to - from) / 60000));
+			}
+			return total;
+		};
+		const live = p.jobs.filter(j => !j.late), lost = p.jobs.filter(j => j.late);
+		let before = 0;
+		for (const j of live) {
+			before += j.minutes;
+			assert.equal(j.slack, capUntil(j.finishBy, 180) - before, `case ${i}: ${j.title}`);
+		}
+		// Late work is listed by real due time; what is ahead of one: planned work finishing by its due time, and late work listed before it.
+		for (const [k, j] of lost.entries()) {
+			const ahead = live.filter(x => x.finishBy.getTime() <= j.due.getTime()).reduce((n, x) => n + x.minutes, 0)
+				+ lost.slice(0, k + 1).reduce((n, x) => n + x.minutes, 0);
+			assert.equal(j.slack, Math.min(-1, capUntil(j.due, 180) - ahead), `case ${i}: late ${j.title}`);
+		}
 		// The pace is always a real answer, and with buffers it never asks more than without them once that is over the hours.
 		const noBuffer = needAt(items, now, 0);
 		assert.ok(p.need < 24 * 60 || noBuffer.need >= 24 * 60, `case ${i}: need ${p.need}`);
@@ -90,4 +112,14 @@ test('R5 a running timer counts wherever it is in the list', () => {
 	assert.equal(trackedMinutes(t, now), 360);
 	assert.equal(hasRunningTimer(t), true);
 	assert.equal(trackedMinutes({ ...t, totalTrackedTime: 60 }, now), 360);
+});
+
+test('R6 a late job\'s shortfall counts the work ahead of it (buffer 0 to 3 days)', () => {
+	const now = new Date(2026, 11, 11, 9, 0);
+	for (const b of [0, 1, 2, 3]) {
+		const p = needAt([deadline('A', '2026-12-11T11:00', 90, now), deadline('B', '2026-12-11T12:00', 120, now)], now, b);
+		const late = p.jobs.find(j => j.title === 'B')!;
+		assert.equal(late.late, true, `buffer ${b}`);
+		assert.equal(late.slack, -30, `buffer ${b}`);
+	}
 });

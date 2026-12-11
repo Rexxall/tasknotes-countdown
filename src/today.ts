@@ -134,7 +134,15 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	}
 
 	/** Minutes of work from now until `at`, at `perDay` minutes a day, today's minus what is already worked. */
+	// Asked again and again for the same moments while the buffers are chosen: worked out once each.
+	const seen = new Map<string, number>();
 	const available = (at: Date, perDay: number): number => {
+		const key = `${at.getTime()}|${perDay}`;
+		let v = seen.get(key);
+		if (v === undefined) seen.set(key, (v = availableNow(at, perDay)));
+		return v;
+	};
+	const availableNow = (at: Date, perDay: number): number => {
 		if (at.getTime() <= now.getTime()) return 0;
 		const firstEnd = at.getTime() < endOfToday.getTime() ? at : endOfToday;
 		let total = Math.min(Math.max(0, perDay - worked), minutesBetween(now, firstEnd));
@@ -151,22 +159,24 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	// could be on time. Overdue work is set apart from the start.
 	const order = [...byPath.values()].sort((x, y) => x.target.due.getTime() - y.target.due.getTime() || x.minutes - y.minutes || x.title.localeCompare(y.title));
 	const setApart = new Set<Draft>();
-	let kept: Draft[] = [];
+	// The longest piece kept so far sits on top of a heap, so each removal is O(log n).
+	const longer = (x: Draft, y: Draft) => x.minutes > y.minutes || (x.minutes === y.minutes && x.target.due.getTime() > y.target.due.getTime());
+	const heap = new Heap<Draft>(longer);
 	let sum = 0;
 	for (const d of order) {
 		if (d.target.due.getTime() <= now.getTime()) {
 			setApart.add(d);
 			continue;
 		}
-		kept.push(d);
+		heap.push(d);
 		sum += d.minutes;
 		if (sum > available(d.target.due, DAY_MINUTES)) {
-			const longest = kept.reduce((x, y) => (y.minutes > x.minutes || (y.minutes === x.minutes && y.target.due.getTime() > x.target.due.getTime()) ? y : x));
-			kept = kept.filter(x => x !== longest);
+			const longest = heap.pop()!;
 			sum -= longest.minutes;
 			setApart.add(longest);
 		}
 	}
+	const kept = order.filter(d => !setApart.has(d));
 
 	// 2. Buffers are a wish, applied across all the work at once. Keep the buffer for the k earliest-due pieces
 	// (the rest go by their real due), with k as large as both fits round the clock and fits in the hours a day.
@@ -191,15 +201,24 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		}
 		return lo;
 	};
+	const tried = new Map<number, { targets: Target2[]; need: number | null }>();
+	const tryK = (k: number) => {
+		let r = tried.get(k);
+		if (!r) {
+			const targets = targetsFor(k);
+			tried.set(k, (r = { targets, need: fits(targets, DAY_MINUTES) ? needFor(targets) : null }));
+		}
+		return r;
+	};
 	let lowK = 0, highK = kept.length;
 	while (lowK < highK) {
 		const mid = Math.ceil((lowK + highK) / 2);
-		const t = targetsFor(mid);
-		if (fits(t, DAY_MINUTES) && needFor(t) <= capacity) lowK = mid;
+		const r = tryK(mid);
+		if (r.need !== null && r.need <= capacity) lowK = mid;
 		else highK = mid - 1;
 	}
-	const targets = targetsFor(lowK);
-	const need = needFor(targets);
+	const { targets, need: chosen } = tryK(lowK);
+	const need = chosen ?? needFor(targets);
 
 	// 3. Rows, in the plan's order: the moment each piece is planned by (its buffer while kept) and what it has
 	// to spare by then at the hours a day, so the rows and the line on top read the same. Today's hours follow
@@ -214,9 +233,16 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		// Moments the reading can change by the clock alone: a due moment, a buffer, the last minute the work fits.
 		changes.push(d.target.due.getTime(), d.target.at.getTime(), d.target.at.getTime() - total * 60000, d.target.due.getTime() - total * 60000);
 	}
+	// Work set apart goes after the plan. Its shortfall by its real due moment counts the work ahead of it:
+	// planned work finishing by then, and work set apart that is due earlier. Both lists are in time order, so
+	// one pass each way.
+	const liveByFinish = live.map(j => ({ at: j.finishBy.getTime(), minutes: j.minutes }));
+	let li = 0, liveAhead = 0, lostAhead = 0;
 	const lost = order.filter(d => setApart.has(d)).map(d => {
+		while (li < liveByFinish.length && liveByFinish[li].at <= d.target.due.getTime()) liveAhead += liveByFinish[li++].minutes;
+		lostAhead += d.minutes;
 		const job = toJob(d, d.target.due, true);
-		job.slack = Math.min(-1, available(d.target.due, capacity) - d.minutes);
+		job.slack = Math.min(-1, available(d.target.due, capacity) - liveAhead - lostAhead);
 		return job;
 	});
 	const late = lost.length;
@@ -235,7 +261,7 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		else changes.push(endOfToday.getTime() - (capacity - worked) * 60000);
 	}
 	const future = changes.filter(t => t > now.getTime());
-	return { capacity, need, jobs, unestimated, late, nextChange: future.length ? new Date(Math.min(...future)) : null };
+	return { capacity, need, jobs, unestimated, late, nextChange: future.length ? new Date(future.reduce((a, b) => Math.min(a, b))) : null };
 }
 
 function min(a: Date, b: Date): Date {
@@ -296,4 +322,38 @@ function addDays(d: Date, n: number): Date {
 
 function minutesBetween(a: Date, b: Date): number {
 	return Math.max(0, Math.floor((b.getTime() - a.getTime()) / 60000));
+}
+
+/** A binary heap: `above(x, y)` true when x belongs nearer the top. */
+class Heap<T> {
+	private items: T[] = [];
+	constructor(private above: (x: T, y: T) => boolean) {}
+	push(x: T): void {
+		const a = this.items;
+		a.push(x);
+		for (let i = a.length - 1; i > 0;) {
+			const p = (i - 1) >> 1;
+			if (!this.above(a[i], a[p])) break;
+			[a[i], a[p]] = [a[p], a[i]];
+			i = p;
+		}
+	}
+	pop(): T | undefined {
+		const a = this.items;
+		const top = a[0];
+		const last = a.pop();
+		if (a.length && last !== undefined) {
+			a[0] = last;
+			for (let i = 0; ;) {
+				const l = 2 * i + 1, r = l + 1;
+				let m = i;
+				if (l < a.length && this.above(a[l], a[m])) m = l;
+				if (r < a.length && this.above(a[r], a[m])) m = r;
+				if (m === i) break;
+				[a[i], a[m]] = [a[m], a[i]];
+				i = m;
+			}
+		}
+		return top;
+	}
 }
