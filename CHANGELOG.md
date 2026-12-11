@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.1
 
 - **Today plans to the hour.** Work is ordered by its due time, not only its due day, so a deadline at 10:00 comes before one at 18:00 the same day even when the later one is shorter. Open panels redraw on their own at the next moment the picture changes by the clock alone (a due time, the end of a buffer, the last minute work still fits, midnight), and once a minute while a timer runs; nothing polls faster.
 - *Buffer days* are a wish, never a wall. Whether work can still be on time is decided by real due times only, across all the work at once, marking as few pieces late as any order of work could. Buffers are then kept for as many of the earliest pieces as still fit round the clock and in your hours a day; the line on top, each row and today's hours follow that one plan. A deadline tomorrow is never called too late today, and the line on top never asks for 24 hours a day. A deadline tomorrow morning is never called too late today, and the line on top and the rows no longer disagree.
