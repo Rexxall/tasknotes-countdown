@@ -36,9 +36,9 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
   <img src="docs/screenshots/countdown-light.png" width="100%" alt="The Countdown base and the Next deadlines sidebar, both opening on Today.">
 </picture>
 
-- **Today, across every deadline.** At the top of the sidebar and the Countdown view: what to work on first today and for how long, earliest finish day first, and the first piece of work that cannot fit, with how many hours it is short. One line says how many hours a day would finish everything on time, against the hours you have. Each deadline's own pace can look fine while together they need more than the day has; this is where you see it. Each row says how many hours it has to spare or how many it is short. Work that gets no time today shows the day it should be finished by; waiting steps follow as *Chase* rows. Nothing is moved or rescheduled: it is worked out again from your estimates every time you look. Today appears once at least one task has a time estimate.
+- **Today, across every deadline.** At the top of the sidebar and the Countdown view: what to work on first today and for how long, earliest due first (to the hour, so a 10:00 deadline comes before one at 18:00), and the first piece of work that cannot fit, with how many hours it is short. One line says how many hours a day would finish everything on time, against the hours you have. Each deadline's own pace can look fine while together they need more than the day has; this is where you see it. Each row says how many hours it has to spare or how many it is short. Work that gets no time today shows the day it should be finished by; waiting steps follow as *Chase* rows. Time already tracked today on these deadlines comes off today's hours, and work past its due time is marked overdue, never on time. A step shared by two deadlines counts once. Nothing is moved or rescheduled: it is worked out again from your estimates every time you look. Today appears once some work you can do now has a time estimate; steps you are waiting on do not count.
 - **Work left and the pace it needs.** Under the nearest deadline: steps left, hours left and how much a day that means. Hours left are what the steps' estimates add up to; turn on *Count the deadline’s own estimate if larger* to count a larger estimate on the deadline itself, with the rest shown as work not split into steps yet. It turns orange (*Tight*) when the pace is more than the hours you said you can give.
-- **When each step must start.** Until Today is showing, the nearest deadline lists its open steps, each with a latest start day: its due date, minus a buffer, minus the days its remaining work needs. Steps that should start today, or should already have started, are marked. Once Today is showing, the steps move there and the card keeps the pace line.
+- **When each step must start.** Until Today is showing, the nearest deadline lists its open steps, each with a latest start day: its due date, minus a buffer, minus the days its remaining work needs. Steps that should start today, or should already have started, are marked. Once Today is showing, the card leaves out the steps Today lists and keeps the rest, such as steps without an estimate.
 - **Waiting on others.** Steps marked as waiting (a context, tag or status; `waiting` by default), such as a reply from the landlord, get their own list with how many days you have been waiting, so you know whom to chase.
 - **How much time is gone.** A thin bar from the start (the scheduled date, or the day the task was created) to the deadline: *71% of the time gone*.
 - **Finished early.** Deadlines you closed in the last three days stay in the sidebar for a moment: *3 days early*, *On the day*, or *2 days late*.
@@ -122,7 +122,7 @@ English, Chinese and Japanese, following Obsidian's language. Colours, radii and
 ```bash
 npm install
 npm run build   # styles + type check + bundle
-npm test        # dates, plans, start days, waiting, time gone, finished early, card text, labels, note block, starter base, sample tasks, Today
+npm test        # dates, plans, start days, waiting, time gone, finished early, card text, labels, note block, starter base, sample tasks, Today, panels against a stand-in Obsidian
 npm run lint    # Obsidian community directory rules, warnings fail
 ```
 
@@ -132,9 +132,9 @@ A demo vault with only TaskNotes and this plugin, and made-up tasks dated relati
 demo/reset.sh            # rebuild ~/Obsidian/TaskNotes-Countdown-Demo from scratch
 demo/open.sh --lang en   # open it in a separate Obsidian instance (en, zh or ja)
 demo/shots.sh docs/screenshots
-assets/readme/source/record.sh      # the README art and demo GIFs
-assets/readme/source/record.sh zh   # the Chinese demo GIFs
 ```
+
+The README hero images (`assets/readme/hero-*.png`) and demo animations (`assets/readme/demo-*.svg`) are made by a script kept outside this repository; nothing in this repository rebuilds them.
 
 `reset.sh` downloads TaskNotes 4.16.1 from its GitHub release on first run and only deletes a folder that carries its `.tnc-demo` marker.
 
