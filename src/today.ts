@@ -134,24 +134,35 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	}
 
 	/** Minutes of work from now until `at`, at `perDay` minutes a day, today's minus what is already worked. */
-	// Asked again and again for the same moments while the buffers are chosen: worked out once each.
-	const seen = new Map<string, number>();
-	const available = (at: Date, perDay: number): number => {
-		const key = `${at.getTime()}|${perDay}`;
-		let v = seen.get(key);
-		if (v === undefined) seen.set(key, (v = availableNow(at, perDay)));
-		return v;
+	// Asked again and again for the same moments while the buffers are chosen: the calendar part of each
+	// moment is worked out once, and the hours a day are applied with plain arithmetic.
+	interface Span { past: boolean; first: number; days: number; last: number; multi: boolean }
+	const spans = new Map<number, Span>();
+	const spanOf = (at: Date): Span => {
+		const key = at.getTime();
+		let s = spans.get(key);
+		if (s === undefined) {
+			const past = key <= now.getTime();
+			const firstEnd = key < endOfToday.getTime() ? at : endOfToday;
+			const multi = !past && key > endOfToday.getTime();
+			const lastDay = startOfDay(at);
+			s = {
+				past,
+				first: past ? 0 : minutesBetween(now, firstEnd),
+				multi,
+				days: multi ? Math.max(0, dayDiff(endOfToday, lastDay)) : 0,
+				last: multi ? minutesBetween(lastDay, at) : 0
+			};
+			spans.set(key, s);
+		}
+		return s;
 	};
-	const availableNow = (at: Date, perDay: number): number => {
-		if (at.getTime() <= now.getTime()) return 0;
-		const firstEnd = at.getTime() < endOfToday.getTime() ? at : endOfToday;
-		let total = Math.min(Math.max(0, perDay - worked), minutesBetween(now, firstEnd));
-		if (at.getTime() <= endOfToday.getTime()) return total;
-		const lastDay = startOfDay(at);
-		total += Math.max(0, dayDiff(endOfToday, lastDay)) * perDay;
-		total += Math.min(perDay, minutesBetween(lastDay, at));
-		return total;
+	const availableIn = (s: Span, perDay: number): number => {
+		if (s.past) return 0;
+		const total = Math.min(Math.max(0, perDay - worked), s.first);
+		return s.multi ? total + s.days * perDay + Math.min(perDay, s.last) : total;
 	};
+	const available = (at: Date, perDay: number): number => availableIn(spanOf(at), perDay);
 
 	// 1. Who can still be on time is decided by real due moments only, across all the work: earliest due
 	// first, and when the work so far no longer fits before a due moment even working round the clock, the
@@ -183,15 +194,25 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	// Fewer buffers never need more hours, so the largest such k is found by halving. With none kept, this is
 	// the pace for the real due moments, which always has an answer.
 	// Each plan is worked earliest target first. A plan that meets its targets meets the real due moments too.
-	type Target2 = { d: Draft; at: Date };
+	type Target2 = { d: Draft; at: Date; s: Span };
 	const targetsFor = (k: number): Target2[] => kept
-		.map((d, i) => ({ d, at: i < k && d.target.at.getTime() > now.getTime() ? d.target.at : d.target.due }))
+		.map((d, i) => {
+			const at = i < k && d.target.at.getTime() > now.getTime() ? d.target.at : d.target.due;
+			return { d, at, s: spanOf(at) };
+		})
 		.sort((x, y) => x.at.getTime() - y.at.getTime() || x.d.target.due.getTime() - y.d.target.due.getTime());
 	const runningTotals = (targets: Target2[]) => {
 		let t = 0;
 		return targets.map(x => ({ d: x.d, at: x.at, total: (t += x.d.minutes) }));
 	};
-	const fits = (targets: Target2[], perDay: number) => runningTotals(targets).every(c => available(c.at, perDay) >= c.total);
+	const fits = (targets: Target2[], perDay: number) => {
+		let total = 0;
+		for (const x of targets) {
+			total += x.d.minutes;
+			if (availableIn(x.s, perDay) < total) return false;
+		}
+		return true;
+	};
 	const needFor = (targets: Target2[]): number => {
 		let lo = 0, hi = DAY_MINUTES;
 		while (lo < hi) {
@@ -211,6 +232,9 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		return r;
 	};
 	let lowK = 0, highK = kept.length;
+	// Usually every buffer fits: one try settles it.
+	const all = tryK(highK);
+	if (all.need !== null && all.need <= capacity) lowK = highK;
 	while (lowK < highK) {
 		const mid = Math.ceil((lowK + highK) / 2);
 		const r = tryK(mid);
