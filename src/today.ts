@@ -13,7 +13,7 @@ export interface Job {
 	unsplit?: boolean;
 	/**
 	 * The one moment every figure for this job is worked out against: the end of the day `bufferDays`
-	 * before its due day, or its real due moment once that buffer can no longer be kept (or is over).
+	 * before its due day while the job alone still fits before it, its real due moment otherwise.
 	 */
 	finishBy: Date;
 	/** The real deadline: its due moment (the end of the day for a date without a time). */
@@ -145,28 +145,31 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		return total;
 	};
 
-	const drafts = [...byPath.values()].sort((a, b) => a.target.at.getTime() - b.target.at.getTime() || a.target.due.getTime() - b.target.due.getTime() || a.minutes - b.minutes || a.title.localeCompare(b.title));
+	// Each job's finish moment is settled before ordering, by one rule that looks at the job alone: the
+	// buffered moment while the job by itself still fits before it, the real deadline otherwise. Ordering by
+	// the settled moment keeps earliest-finish-first true; nothing changes a moment after this.
+	const finishOf = (d: Draft): Date => (d.target.at.getTime() > now.getTime() && available(d.target.at, DAY_MINUTES) >= d.minutes ? d.target.at : d.target.due);
+	const drafts = [...byPath.values()].map(d => ({ d, finishBy: finishOf(d) }));
+	drafts.sort((a, b) => a.finishBy.getTime() - b.finishBy.getTime() || a.d.target.due.getTime() - b.d.target.due.getTime() || a.d.minutes - b.d.minutes || a.d.title.localeCompare(b.d.title));
 	const live: Job[] = [], lost: Job[] = [];
 	const changes: number[] = [endOfToday.getTime()];
 	const checks: Array<{ at: Date; total: number }> = [];
 	let total = 0;
-	for (const d of drafts) {
-		const job: Job = { path: d.path, title: d.title, parentTitle: d.parentTitle, unsplit: d.unsplit, finishBy: d.target.due, due: d.target.due, overdue: d.target.due.getTime() <= now.getTime(), late: false, minutes: d.minutes, today: 0, slack: 0 };
+	for (const { d, finishBy } of drafts) {
+		const job: Job = { path: d.path, title: d.title, parentTitle: d.parentTitle, unsplit: d.unsplit, finishBy, due: d.target.due, overdue: d.target.due.getTime() <= now.getTime(), late: false, minutes: d.minutes, today: 0, slack: 0 };
 		if (job.overdue || available(job.due, DAY_MINUTES) < total + job.minutes) {
 			job.late = true;
+			job.finishBy = job.due;
 			job.slack = Math.min(-1, available(job.due, capacity) - total - job.minutes);
 			lost.push(job);
 			continue;
 		}
 		total += job.minutes;
-		// The buffered moment while it can still be kept; the real deadline after that.
-		const keep = d.target.at.getTime() > now.getTime() && available(d.target.at, DAY_MINUTES) >= total;
-		job.finishBy = keep ? d.target.at : job.due;
 		job.slack = available(job.finishBy, capacity) - total;
 		live.push(job);
 		checks.push({ at: job.finishBy, total });
 		// Moments the verdict can flip by the clock alone: the buffer can no longer be kept, the work no longer fits.
-		changes.push(job.due.getTime(), d.target.at.getTime(), d.target.at.getTime() - total * 60000, job.due.getTime() - total * 60000);
+		changes.push(job.due.getTime(), d.target.at.getTime(), d.target.at.getTime() - d.minutes * 60000, job.due.getTime() - total * 60000);
 	}
 	let lo = 0, hi = DAY_MINUTES;
 	while (lo < hi) {

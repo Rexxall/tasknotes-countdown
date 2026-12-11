@@ -145,15 +145,20 @@ export function recentlyFinished(index: TaskIndex, o: { now: Date; completed: re
 	return out.sort((a, b) => (parseDue(index.get(b.path)?.completedDate)?.at.getTime() ?? 0) - (parseDue(index.get(a.path)?.completedDate)?.at.getTime() ?? 0));
 }
 
-/** Every deadline the sidebar plans for, open or done: undated steps come in through their parents. */
-export function deadlineRoots(index: TaskIndex, o: { tags: readonly string[]; now: Date }): string[] {
+/**
+ * Every task the sidebar plans for, open or done: those with a due date of their own or of their parent.
+ * A task finished before yesterday is left out: no time can have been tracked on it today. Its open steps
+ * stay in, through their own entry here. String compares only, no date parsing for finished tasks.
+ */
+export function deadlineRoots(index: TaskIndex, o: { tags: readonly string[]; now: Date; completed: readonly string[] }): string[] {
 	const out: string[] = [];
-	// Finished before yesterday: no time can have been tracked on it today. A string compare, no date parsing.
 	const y = new Date(o.now.getFullYear(), o.now.getMonth(), o.now.getDate() - 1);
 	const floor = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
 	for (const t of index.tasks) {
-		if (t.archived || (t.completedDate && t.completedDate.slice(0, 10) < floor) || !parseDue(t.due)) continue;
+		if (t.archived) continue;
+		if (t.completedDate && t.completedDate.slice(0, 10) < floor && isDone(t.status, o.completed)) continue;
 		const parent = index.parent(t.path);
+		if (!parseDue(t.due) && !(parent && parseDue(parent.due))) continue;
 		if (matchesTags(t.tags, o.tags) || (parent && matchesTags(parent.tags, o.tags))) out.push(t.path);
 	}
 	return out;

@@ -136,8 +136,8 @@ function ymd(d: Date): string {
 
 /**
  * Minutes of a task's time entries that fall today, up to now; a running timer counts until now.
- * Entries are kept oldest first, so it reads from the newest back and stops at the first that ended
- * before yesterday (in any time zone, an ISO date older than that cannot touch today).
+ * Entries may be in any order. One ending before yesterday (in any time zone, an ISO date older than
+ * that cannot touch today) is skipped by its date string; only the rest are parsed, once a day per task.
  */
 export function trackedToday(t: TaskDetail, now: Date): number {
 	const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -151,7 +151,8 @@ export function trackedToday(t: TaskDetail, now: Date): number {
 		c = { day, closed: 0 };
 		for (let i = entries.length - 1; i >= 0; i--) {
 			const e = entries[i];
-			if (e.endTime && e.endTime.slice(0, 10) < floor) break;
+			// Any order: a cheap string check skips every entry that ended before yesterday without parsing it.
+			if (e.endTime && e.endTime.slice(0, 10) < floor) continue;
 			if (!e.startTime || !e.endTime) continue;
 			const start = Date.parse(e.startTime), end = Date.parse(e.endTime);
 			if (isNaN(start) || isNaN(end)) continue;
