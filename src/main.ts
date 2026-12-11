@@ -1,7 +1,7 @@
 import { MarkdownRenderChild, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, debounce, getLanguage, normalizePath, type App, type EventRef, type SettingDefinitionItem } from 'obsidian';
 import type { CountdownBasesView } from './bases-view';
 import { VIEW_TYPE, createBasesView, viewOptions } from './bases-view';
-import { countdownBase, parseBlock, parseTagList, taskFilter } from './core';
+import { countdownBase, isDone, parseBlock, parseDue, parseTagList, taskFilter } from './core';
 import { Strings, langFrom } from './i18n';
 import { TaskIndex, arrange, minutesWorkedToday, sidebarItems, type Arranged } from './model';
 import type { PlanOptions } from './plan';
@@ -50,9 +50,10 @@ export default class TaskNotesCountdown extends Plugin {
 	private refreshSoon = debounce(() => void this.reload(), 250, true);
 	/** Runs only while a panel says TaskNotes is not there, so turning it on shows up within seconds. */
 	private watchTimer: number | null = null;
-	/** Panels showing the "TaskNotes is not there" notice, and the state that notice describes. */
-	private notices = new Set<HTMLElement>();
-	private noticeState: Access['state'] | null = null;
+	/** Panels showing the "TaskNotes is not there" notice, each with the state its notice describes. */
+	private notices = new Map<HTMLElement, Access['state']>();
+	/** One timer for the next due time today, so open panels turn "spare" into "Overdue" on the minute. */
+	private dueTimer: number | null = null;
 
 	// Startup stays light: settings and registrations. Tasks are read once TaskNotes is ready.
 	async onload(): Promise<void> {
@@ -105,6 +106,7 @@ export default class TaskNotesCountdown extends Plugin {
 	}
 
 	onunload(): void {
+		if (this.dueTimer !== null) window.clearTimeout(this.dueTimer);
 		this.stopWatching();
 		this.disconnect();
 	}
@@ -121,7 +123,7 @@ export default class TaskNotesCountdown extends Plugin {
 			if (found.state === 'ready') {
 				this.stopWatching();
 				this.connect(found.api);
-			} else if (found.state !== this.noticeState) {
+			} else if ([...this.notices.values()].some(shown => shown !== found.state)) {
 				this.redraw();
 			}
 		}, 2000);
@@ -136,7 +138,7 @@ export default class TaskNotesCountdown extends Plugin {
 
 	/** Drops notices no longer on screen; stops the check when none is left. False when stopped. */
 	private pruneNotices(): boolean {
-		for (const el of this.notices) if (!el.isConnected) this.notices.delete(el);
+		for (const el of [...this.notices.keys()]) if (!el.isConnected) this.notices.delete(el);
 		if (this.notices.size > 0) return true;
 		this.stopWatching();
 		return false;
@@ -151,8 +153,7 @@ export default class TaskNotesCountdown extends Plugin {
 	/** What a panel shows when TaskNotes is missing, off or too old, with the one button that fixes it. */
 	renderNotReady(parent: HTMLElement, state: Exclude<Access['state'], 'ready'>, withSample: boolean): void {
 		const s = this.strings();
-		this.notices.add(parent);
-		this.noticeState = state;
+		this.notices.set(parent, state);
 		this.watchForTaskNotes();
 		const title = state === 'missing' ? 'missingTitle' : state === 'off' ? 'offTitle' : 'oldTitle';
 		const text = state === 'missing' ? 'missingText' : state === 'off' ? 'offText' : 'oldText';
@@ -270,6 +271,30 @@ export default class TaskNotesCountdown extends Plugin {
 		for (const view of this.basesViews) view.onDataUpdated();
 		for (const block of this.blocks) block.render();
 		this.updateStatusBar();
+		this.scheduleDueTick();
+	}
+
+	/**
+	 * Redraws once when the next timed due moment within a day passes. A single timeout, set again after
+	 * each redraw; day changes are left to the once-a-minute check.
+	 */
+	private scheduleDueTick(): void {
+		if (this.dueTimer !== null) window.clearTimeout(this.dueTimer);
+		this.dueTimer = null;
+		if (!this.index.loaded) return;
+		const now = Date.now();
+		const completed = this.completed();
+		let next = Infinity;
+		for (const t of this.index.tasks) {
+			if (t.archived || isDone(t.status, completed)) continue;
+			const due = parseDue(t.due);
+			if (due?.hasTime && due.at.getTime() > now && due.at.getTime() < next) next = due.at.getTime();
+		}
+		if (next - now > 24 * 3600000) return;
+		this.dueTimer = window.setTimeout(() => {
+			this.dueTimer = null;
+			this.redraw();
+		}, next - now + 1000);
 	}
 
 	completed(): string[] {
@@ -401,7 +426,12 @@ export default class TaskNotesCountdown extends Plugin {
 		this.redraw();
 
 		const base = files.find(f => f.path.endsWith('.base'));
-		const baseFile = base ? vault.getFileByPath(normalizePath(base.path)) : null;
+		let baseFile = base ? vault.getFileByPath(normalizePath(base.path)) : null;
+		// A file of the user's that happens to have the sample base's name was skipped above; never open it as the sample.
+		if (baseFile && !isSampleBase(await vault.cachedRead(baseFile))) {
+			new Notice(`${s.t('sampleNameTaken')} ${baseFile.path}`);
+			baseFile = null;
+		}
 		const internal = (this.app as unknown as { internalPlugins?: { getPluginById(id: string): { enabled?: boolean } | null } }).internalPlugins;
 		if (internal?.getPluginById('bases')?.enabled === false) new Notice(s.t('sampleBases'));
 		else if (baseFile) await this.app.workspace.getLeaf(false).openFile(baseFile);

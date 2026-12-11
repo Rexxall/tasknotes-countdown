@@ -68,6 +68,23 @@ export class FakeEl {
 	}
 }
 
+// A fixed clock: `new Date()` and `Date.now()` read it, and timers.advance() moves it. TNC_CLOCK=HH:MM
+// picks the time of day (default 09:00 on Fri 11 Dec 2026), so the suite can be run at any hour.
+const RealDate = Date;
+const [clockH, clockM] = (process.env.TNC_CLOCK ?? '09:00').split(':').map(Number);
+const START = new RealDate(2026, 11, 11, clockH, clockM).getTime();
+let clock = START;
+class FakeDate extends RealDate {
+	constructor(...args: unknown[]) {
+		if (args.length === 0) super(clock);
+		else super(...(args as [number]));
+	}
+	static now(): number {
+		return clock;
+	}
+}
+(globalThis as any).Date = FakeDate;
+
 /** Fake window timers: nothing runs until advance(). Counts every interval callback. */
 export const timers = {
 	now: 0,
@@ -75,6 +92,7 @@ export const timers = {
 	calls: 0,
 	list: new Map<number, { fn: () => void; ms: number; at: number; repeat: boolean }>(),
 	reset(): void {
+		clock = START;
 		this.now = 0;
 		this.calls = 0;
 		this.list.clear();
@@ -86,6 +104,7 @@ export const timers = {
 			for (const e of this.list) if (e[1].at <= end && (!soonest || e[1].at < soonest[1].at)) soonest = e;
 			if (!soonest) break;
 			const [id, t] = soonest;
+			clock += t.at - this.now;
 			this.now = t.at;
 			if (t.repeat) {
 				t.at += t.ms;
@@ -93,6 +112,7 @@ export const timers = {
 			} else this.list.delete(id);
 			t.fn();
 		}
+		clock += end - this.now;
 		this.now = end;
 	},
 	active(): number {
@@ -147,7 +167,10 @@ export class Plugin extends Component {
 	constructor(public app: any, public manifest: any) { super(); }
 	registerBasesView(): boolean { return true; }
 	registerView(): void {}
-	registerMarkdownCodeBlockProcessor(): void {}
+	blockProcessor: ((source: string, el: FakeEl, ctx: { addChild(c: { onload(): void }): void }) => void) | null = null;
+	registerMarkdownCodeBlockProcessor(_: string, fn: Plugin['blockProcessor']): void {
+		this.blockProcessor = fn;
+	}
 	addRibbonIcon(): FakeEl { return new FakeEl(); }
 	addCommand(): void {}
 	addSettingTab(): void {}
@@ -183,6 +206,8 @@ export class BasesView extends Component {
 
 export class MarkdownRenderChild extends Component {
 	constructor(public containerEl: FakeEl) { super(); }
+	onload(): void {}
+	onunload(): void {}
 }
 export class Modal {
 	contentEl = new FakeEl();

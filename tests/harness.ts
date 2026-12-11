@@ -105,9 +105,17 @@ export async function start(partial: Partial<World> = {}) {
 			}],
 		};
 		view.onDataUpdated();
-		return container;
+		return Object.assign(container, { view });
 	};
-	return { world, app, plugin, openSidebar, openBase };
+	/** A `tasknotes-countdown` block in a note. */
+	const openBlock = (source = '') => {
+		const el = new FakeEl();
+		el.attached = true;
+		const children: Array<{ onload(): void; onunload(): void }> = [];
+		(plugin as unknown as { blockProcessor: (s: string, e: FakeEl, c: unknown) => void }).blockProcessor(source, el, { addChild: (c: { onload(): void; onunload(): void }) => { children.push(c); c.onload(); } });
+		return { el, close: () => { for (const c of children) c.onunload(); el.remove(); } };
+	};
+	return { world, app, plugin, openSidebar, openBase, openBlock };
 }
 
 /** Lets pending promises settle. */

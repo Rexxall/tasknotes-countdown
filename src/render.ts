@@ -1,7 +1,7 @@
 import { setIcon } from 'obsidian';
 import type { CountdownItem, Tone } from './core';
 import type { Plan } from './plan';
-import { loadMeter, showsToday, visibleJobs, type TodayPlan } from './today';
+import { finishDay, loadMeter, showsToday, visibleJobs, type TodayPlan } from './today';
 import type { Strings } from './i18n';
 
 export interface Section {
@@ -162,9 +162,9 @@ export function renderToday(parent: HTMLElement, plan: TodayPlan, waiting: Count
 		const late = job.slack < 0;
 		shown.add(job.path);
 		const row = group.createDiv({ cls: ['tcd-board-row', job.today > 0 ? 'is-now' : '', late ? 'is-late' : ''].filter(Boolean) });
-		boardLink(row, job.path, s.todayRow(job.title, job.today, job.slack, s.shortDate(job.finishBy, o.now), job.overdue), o);
+		boardLink(row, job.path, s.todayRow(job.title, job.today, job.slack, s.shortDate(finishDay(job), o.now), job.overdue), o);
 		// No time today: the tile names the day it should be done by, so a row in Today never reads "Later".
-		row.createSpan({ cls: 'tcd-flap ap-num', text: job.today > 0 ? s.flap(job.today) : s.flapDay(job.finishBy, o.now), attr: { 'aria-hidden': 'true' } });
+		row.createSpan({ cls: 'tcd-flap ap-num', text: job.today > 0 ? s.flap(job.today) : s.flapDay(finishDay(job), o.now), attr: { 'aria-hidden': 'true' } });
 		const main = row.createDiv({ cls: 'tcd-board-main' });
 		main.createDiv({ cls: 'tcd-board-title', text: job.title });
 		const sub = job.parentTitle ?? (job.unsplit ? s.t('unsplit') : '');

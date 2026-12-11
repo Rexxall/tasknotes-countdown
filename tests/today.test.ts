@@ -96,8 +96,8 @@ test('overdue work comes first today and is marked overdue, not on time', () => 
 	assert.equal(plan.jobs[0].today, 90);
 	assert.equal(plan.jobs[0].slack, -90);
 	assert.equal(plan.late, 1);
-	// Soon by the end of Dec 8: two days of 3 h, after Late's 90 minutes.
-	assert.equal(plan.jobs[1].slack, 2 * 180 - 150);
+	// Soon by the end of Dec 8: two days of 3 h. Overdue work does not count against it.
+	assert.equal(plan.jobs[1].slack, 2 * 180 - 60);
 });
 
 test('visible rows: today\'s work, the first that will not fit, then the next up to the limit', () => {

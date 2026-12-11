@@ -33,7 +33,7 @@ test('5 a waiting step without its own date stays visible in a base that only li
 
 // 7
 test('7 the load meter never reports a value above its maximum', async () => {
-	const { openSidebar } = await start({ tasks: [{ path: 'X.md', title: 'Report', status: 'open', due: day(1), timeEstimate: 240 }] });
+	const { openSidebar } = await start({ tasks: [{ path: 'X.md', title: 'Report', status: 'open', due: day(3), timeEstimate: 1500 }] });
 	const { el } = await openSidebar();
 	const meter = el.all().find(e => e.attrs.role === 'meter')!;
 	assert.ok(meter, 'meter drawn');

@@ -74,6 +74,7 @@ const T = {
 	sampleMade: { en: 'Sample tasks created in', zh: '示例任务已建在', ja: 'サンプルタスクを作成しました：' },
 	sampleThere: { en: 'The sample tasks are already there.', zh: '示例任务已经在了。', ja: 'サンプルタスクはすでにあります。' },
 	sampleBases: { en: 'Turn on the core Bases plugin to see the sample countdown.', zh: '打开核心插件 Bases，就能看到示例倒计时。', ja: 'コアプラグイン Bases を有効にすると、サンプルのカウントダウンが表示されます。' },
+	sampleNameTaken: { en: 'One of your files already has the sample countdown’s name, so it was left alone and not opened. Rename it to see the sample:', zh: '你自己的一个文件占用了示例倒计时的文件名，没有改动也没有打开它。改名后就能看到示例：', ja: 'サンプルのカウントダウンと同じ名前のファイルがあるため、変更も表示もしていません。名前を変えるとサンプルを開けます：' },
 	todayTitle: { en: 'Today', zh: '今天', ja: '今日' },
 	chase: { en: 'Chase', zh: '催', ja: '催促' },
 	unsplit: { en: 'Not split into steps yet', zh: '还没拆成步骤的部分', ja: 'まだステップに分けていない分' },
@@ -194,6 +195,16 @@ export class Strings {
 		return r ? `${h}h${String(r).padStart(2, '0')}` : `${h}h`;
 	}
 
+	/** Exact: "1 h 15 min" / "1 小时 15 分" / "1時間15分", "45 min" / "45 分钟" / "45分". */
+	minutes(minutes: number): string {
+		const { lang } = this;
+		const m = Math.max(0, Math.round(minutes));
+		const h = Math.floor(m / 60), r = m % 60;
+		if (h === 0) return this.duration(r);
+		if (r === 0) return lang === 'zh' ? `${h} 小时` : lang === 'ja' ? `${h}時間` : `${h} h`;
+		return lang === 'zh' ? `${h} 小时 ${r} 分` : lang === 'ja' ? `${h}時間${r}分` : `${h} h ${r} min`;
+	}
+
 	/** To five minutes, for a daily figure compared with another: "3 h 45 min" / "3 小时 45 分" / "3時間45分". */
 	exact(minutes: number): string {
 		const { lang } = this;
@@ -255,7 +266,8 @@ export class Strings {
 	todayRow(title: string, minutes: number, slack: number, finishBy?: string, overdue = false): string {
 		const parts = [title];
 		if (minutes <= 0 && finishBy) parts.push(this.lang === 'zh' ? `${finishBy}前完成` : this.lang === 'ja' ? `${finishBy}までに完了` : `finish by ${finishBy}`);
-		if (minutes > 0) parts.push(this.lang === 'zh' ? `今天 ${this.duration(minutes)}` : this.lang === 'ja' ? `今日${this.duration(minutes)}` : `${this.duration(minutes)} today`);
+		// The same minutes as the tile it stands for, not rounded to the half hour.
+		if (minutes > 0) parts.push(this.lang === 'zh' ? `今天 ${this.minutes(minutes)}` : this.lang === 'ja' ? `今日${this.minutes(minutes)}` : `${this.minutes(minutes)} today`);
 		parts.push(overdue ? this.t('overdue') : this.slack(slack));
 		return parts.join(', ');
 	}

@@ -80,11 +80,11 @@ export class CountdownBasesView extends BasesView {
 		const userGrouped = groups.some(g => g.hasKey());
 		const all = groups.flatMap(g => g.entries.map(toItem).filter(isItem));
 		// Plans, waiting days and subtasks come from TaskNotes; without it the view is a plain countdown.
-		const arranged = arrange(all, this.plugin.index, this.plugin.planOptions(now));
+		const arranged = arrange(all, this.plugin.index, this.plugin.planOptions(now), urgent);
 		const { main } = arranged;
 		// Today plans across this base's open deadlines; its chase rows take the first waiting tasks.
-		// Time worked today on anything this base lists, done or not, comes off today's hours.
-		const roots = groups.flatMap(g => g.entries.map(e => e.file.path));
+		// Time worked today on the dated notes this base lists, done or not, and their steps comes off today's hours.
+		const roots = groups.flatMap(g => g.entries.filter(e => parseDue(text(e.getValue(dateProp))) && !(archiveTag && this.hasTag(e, archiveTag))).map(e => e.file.path));
 		const today = this.plugin.index.loaded ? this.plugin.today(main, now, roots) : null;
 		const shown = today ? renderToday(root, today, arranged.waiting, o) : null;
 		const boarded = shown !== null;

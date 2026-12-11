@@ -12,25 +12,27 @@ export interface Job {
 	/** The deadline's own estimate beyond its steps' estimates. */
 	unsplit?: boolean;
 	/**
-	 * Moment it should be finished by: its due date (or its deadline's, whichever is earlier) minus the buffer,
-	 * keeping the time of day. The buffer gives way when it would fall before now.
+	 * Moment the plan has it finished by: the end of the day `bufferDays` before its due day, or its due
+	 * moment when that buffer day is already over. A step goes by the earliest of its own and its deadlines'.
 	 */
 	finishBy: Date;
+	/** The real deadline: its due moment (the end of the day for a date without a time). */
+	due: Date;
 	/** Its due moment has passed: it cannot be on time any more. */
 	overdue: boolean;
 	minutes: number;
-	/** Minutes of today's hours this job gets, earliest finish first. */
+	/** Minutes of today's hours this job gets. */
 	today: number;
-	/** Minutes to spare (positive) or missing (negative) by finishBy, if you work earliest-first. */
+	/** Minutes to spare (positive) or missing (negative) by finishBy, if you work in this order. */
 	slack: number;
 }
 
 export interface TodayPlan {
 	/** Minutes a day the user said they can give. */
 	capacity: number;
-	/** Fewest minutes a day that finishes every job that still can be on time: the busiest stretch decides. */
+	/** Fewest minutes a day that keeps every job that still can be on time, on time. */
 	need: number;
-	/** Every estimated job, earliest finish first. */
+	/** Every estimated job in working order: what is due today, then overdue work, then the rest by finish. */
 	jobs: Job[];
 	/** Open deadlines with no estimate anywhere: not in the sums. */
 	unestimated: number;
@@ -51,8 +53,10 @@ const DAY_MINUTES = 24 * 60;
 /**
  * Earliest finish first (Jackson's rule): with one person and fixed hours a day, working in this
  * order misses as little as possible, so its running totals tell which deadline cannot fit and by how much.
+ * The buffer only moves that plan earlier; whether a job can still be on time is judged by its real due
+ * moment. Overdue work is set apart: it does not count against work that can still be on time.
  * Waiting steps are left out: you cannot work on them, only chase them. A step shared by two deadlines
- * is one job; deadlines inside deadlines (`inner`) bring their own steps.
+ * is one job, planned by the earlier; deadlines inside deadlines (`inner`) bring their own steps.
  */
 export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions): TodayPlan {
 	const now = o.now;
@@ -60,40 +64,47 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	const endOfToday = addDays(today, 1);
 	const capacity = Math.max(1, Math.round(o.minutesPerDay));
 	const worked = Math.max(0, Math.round(o.workedToday ?? 0));
+	const buffer = Math.max(0, Math.round(o.bufferDays));
 
-	interface Target { at: Date; overdue: boolean }
-	const targetOf = (due: DueDate): Target => {
-		const end = due.hasTime ? due.at : addDays(startOfDay(due.at), 1);
-		if (end.getTime() <= now.getTime()) return { at: end, overdue: true };
-		const buffered = due.hasTime
-			? new Date(due.at.getFullYear(), due.at.getMonth(), due.at.getDate() - o.bufferDays, due.at.getHours(), due.at.getMinutes(), due.at.getSeconds())
-			: addDays(startOfDay(due.at), 1 - o.bufferDays);
-		if (buffered.getTime() > now.getTime()) return { at: buffered, overdue: false };
-		return { at: end.getTime() < endOfToday.getTime() ? end : endOfToday, overdue: false };
+	interface Target { at: Date; due: Date }
+	const targetOf = (d: DueDate): Target => {
+		const due = d.hasTime ? d.at : addDays(startOfDay(d.at), 1);
+		if (due.getTime() <= now.getTime() || buffer === 0) return { at: due, due };
+		// The buffer counts whole days: finished by the end of the day `buffer` days before the due day.
+		const buffered = addDays(startOfDay(d.at), 1 - buffer);
+		if (buffered.getTime() > now.getTime()) return { at: buffered, due };
+		return { at: due.getTime() < endOfToday.getTime() ? due : endOfToday, due };
 	};
-	const earlier = (a: Target, b: Target | null): Target => (b && b.at.getTime() < a.at.getTime() ? b : a);
+	const min = (a: Date, b: Date) => (b.getTime() < a.getTime() ? b : a);
+	const combine = (a: Target, b: Target | null): Target => (b ? { at: min(a.at, b.at), due: min(a.due, b.due) } : a);
+	const sooner = (a: Target, b: { finishBy: Date; due: Date }) => a.at.getTime() < b.finishBy.getTime() || (a.at.getTime() === b.finishBy.getTime() && a.due.getTime() < b.due.getTime());
 
 	const byPath = new Map<string, Job>();
-	const add = (job: Omit<Job, 'today' | 'slack'>) => {
+	const add = (job: Omit<Job, 'today' | 'slack' | 'overdue'>) => {
 		const prev = byPath.get(job.path);
-		if (!prev || job.finishBy.getTime() < prev.finishBy.getTime()) byPath.set(job.path, { ...job, today: 0, slack: 0 });
+		if (!prev || sooner({ at: job.finishBy, due: job.due }, prev)) byPath.set(job.path, { ...job, overdue: job.due.getTime() <= now.getTime(), today: 0, slack: 0 });
 	};
-	const visited = new Set<string>();
+	// A deadline reached again through a parent with an earlier date is planned again by that date.
+	const reached = new Map<string, { finishBy: Date; due: Date }>();
 	const visit = (item: CountdownItem, cap: Target | null, outerTitle?: string): void => {
-		if (item.done || item.waitingDays !== undefined || visited.has(item.path)) return;
-		visited.add(item.path);
-		const own = earlier(targetOf(item.due), cap);
+		if (item.done || item.waitingDays !== undefined) return;
+		const own = combine(targetOf(item.due), cap);
+		const prev = reached.get(item.path);
+		if (prev && !sooner(own, prev)) return;
+		reached.set(item.path, { finishBy: own.at, due: own.due });
 		const inner = new Map((item.inner ?? []).map(i => [i.path, i]));
 		const plan = item.plan;
 		for (const step of plan?.steps ?? []) {
 			// A step that is a deadline of its own is planned from its own steps, below.
 			if (inner.has(step.path) || step.state === 'done' || step.state === 'waiting' || step.remainingMinutes <= 0) continue;
-			const t = step.due ? earlier(targetOf(step.due), own) : own;
-			add({ path: step.path, title: step.title, parentTitle: item.title, finishBy: t.at, overdue: t.overdue, minutes: step.remainingMinutes });
+			const t = step.due ? combine(targetOf(step.due), own) : own;
+			add({ path: step.path, title: step.title, parentTitle: item.title, finishBy: t.at, due: t.due, minutes: step.remainingMinutes });
 		}
-		if (plan && plan.unsplitMinutes > 0) {
-			const split = plan.steps.length > 0;
-			add({ path: item.path, title: item.title || basename(item.path), parentTitle: split ? undefined : outerTitle, unsplit: split, finishBy: own.at, overdue: own.overdue, minutes: plan.unsplitMinutes });
+		// A deadline inside another counts its own estimate beyond its steps whatever the setting, as it did as a step.
+		const unsplit = plan ? (outerTitle !== undefined && plan.steps.length > 0 ? plan.beyondSteps ?? 0 : plan.unsplitMinutes) : 0;
+		if (unsplit > 0) {
+			const split = plan!.steps.length > 0;
+			add({ path: item.path, title: item.title || basename(item.path), parentTitle: split ? undefined : outerTitle, unsplit: split, finishBy: own.at, due: own.due, minutes: unsplit });
 		}
 		for (const i of inner.values()) visit(i, own, item.title);
 	};
@@ -105,8 +116,10 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		visit(item, null);
 	}
 
-	const jobs = [...byPath.values()];
-	jobs.sort((a, b) => a.finishBy.getTime() - b.finishBy.getTime() || a.minutes - b.minutes || a.title.localeCompare(b.title));
+	const byFinish = (a: Job, b: Job) => a.finishBy.getTime() - b.finishBy.getTime() || a.due.getTime() - b.due.getTime() || a.minutes - b.minutes || a.title.localeCompare(b.title);
+	const all = [...byPath.values()];
+	const live = all.filter(j => !j.overdue).sort(byFinish);
+	const overdue = all.filter(j => j.overdue).sort(byFinish);
 
 	/** Minutes of work from now until `at`, at `perDay` minutes a day, today's minus what is already worked. */
 	const available = (at: Date, perDay: number): number => {
@@ -121,25 +134,39 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	};
 
 	let total = 0;
-	let left = Math.max(0, capacity - worked);
-	const due: Array<{ at: Date; total: number }> = [];
-	let late = 0;
-	for (const job of jobs) {
+	let late = overdue.length;
+	const checks: Array<{ at: Date; total: number }> = [];
+	for (const job of live) {
 		total += job.minutes;
 		job.slack = available(job.finishBy, capacity) - total;
-		job.today = Math.min(left, job.minutes);
-		left -= job.today;
-		if (job.overdue || available(job.finishBy, DAY_MINUTES) < total) late++;
-		else due.push({ at: job.finishBy, total });
+		// Too late only when even the real deadline cannot be met; the buffer is a wish, not a wall.
+		if (available(job.due, DAY_MINUTES) < total) late++;
+		else checks.push({ at: available(job.finishBy, DAY_MINUTES) >= total ? job.finishBy : job.due, total });
 	}
-	// The fewest minutes a day that keeps every job that can still be on time, on time.
+	for (const job of overdue) job.slack = -job.minutes;
 	let lo = 0, hi = DAY_MINUTES;
 	while (lo < hi) {
 		const mid = Math.floor((lo + hi) / 2);
-		if (due.every(d => available(d.at, mid) >= d.total)) hi = mid;
+		if (checks.every(c => available(c.at, mid) >= c.total)) hi = mid;
 		else lo = mid + 1;
 	}
+
+	// Working order: what the plan has finished today, then overdue work, then the rest. Today's hours go
+	// down this list, never past what is left of the day.
+	const dueToday = live.filter(j => j.finishBy.getTime() <= endOfToday.getTime());
+	const jobs = [...dueToday, ...overdue, ...live.filter(j => !dueToday.includes(j))];
+	let left = Math.min(Math.max(0, capacity - worked), minutesBetween(now, endOfToday));
+	for (const job of jobs) {
+		job.today = Math.min(left, job.minutes);
+		left -= job.today;
+	}
 	return { capacity, need: lo, jobs, unestimated, late };
+}
+
+/** The calendar day to name for a job's finish: a finish at midnight is the end of the day before. */
+export function finishDay(job: Pick<Job, 'finishBy'>): Date {
+	const d = job.finishBy;
+	return d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0 ? new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1) : d;
 }
 
 /** Has an estimate anywhere: its own, a step's, or one of the deadlines inside it. */

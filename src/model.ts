@@ -1,6 +1,6 @@
 import type { App } from 'obsidian';
 import { basename, countdown, dayDiff, isDone, matchesTags, parseDue, type CountdownItem } from './core';
-import { elapsedFraction, estimateOf, finishOffset, isWaiting, linkTarget, nestedPaths, planFor, trackedToday, waitingDaysOf, type PlanOptions, type Resolver, type TaskDetail } from './plan';
+import { deepTree, elapsedFraction, estimateOf, finishOffset, isWaiting, linkTarget, nestedPaths, planFor, trackedToday, waitingDaysOf, type PlanOptions, type Resolver, type TaskDetail } from './plan';
 
 /**
  * One read of TaskNotes' tasks, shared by every view. Rebuilt after TaskNotes reports a change,
@@ -66,17 +66,26 @@ export interface Arranged {
 	waiting: CountdownItem[];
 }
 
-/** Adds plans and waiting days from the index, folds subtasks into their parent, and pulls out waiting tasks. */
-export function arrange(items: CountdownItem[], index: TaskIndex, plan: PlanOptions): Arranged {
+/**
+ * Adds plans and waiting days from the index, folds subtasks into their parent, and pulls out waiting tasks.
+ * Waiting steps the list does not include (a base that shows only dated notes) are added to `waiting`.
+ */
+export function arrange(items: CountdownItem[], index: TaskIndex, plan: PlanOptions, urgentDays = 3): Arranged {
 	if (!index.loaded) return { main: items, waiting: [] };
+	const tree = deepTree(t => index.subtasks(t.path), plan);
+	const estimated = (t: TaskDetail, seen: Set<string>): boolean => {
+		if (seen.has(t.path)) return false;
+		seen.add(t.path);
+		return estimateOf(t) > 0 || index.subtasks(t.path).some(k => !k.archived && estimated(k, seen));
+	};
 	for (const item of items) {
 		const task = index.get(item.path);
 		if (!task) continue;
 		if (item.done) item.finishedEarly = finishOffset(task);
 		else {
 			const subtasks = index.subtasks(item.path);
-			item.plan = planFor(task, subtasks, plan);
-			item.estimated = estimateOf(task) > 0 || subtasks.some(t => !t.archived && estimateOf(t) > 0);
+			item.plan = planFor(task, subtasks, plan, tree);
+			item.estimated = estimated(task, new Set());
 			item.elapsed = elapsedFraction(task, plan.now);
 		}
 		if (!item.done && isWaiting(task, plan.waitingMarker)) {
@@ -95,7 +104,16 @@ export function arrange(items: CountdownItem[], index: TaskIndex, plan: PlanOpti
 			if (parent) (parent.inner ??= []).push(item);
 		}
 	}
-	const waiting = items.filter(i => i.waitingDays !== undefined).sort((a, b) => (b.waitingDays ?? 0) - (a.waitingDays ?? 0));
+	const extra = new Map<string, CountdownItem>();
+	for (const item of items) {
+		if (item.done || !item.plan) continue;
+		for (const st of item.plan.steps) {
+			if (st.state !== 'waiting' || byPath.has(st.path) || extra.has(st.path)) continue;
+			const due = st.due ?? item.due;
+			extra.set(st.path, { path: st.path, title: st.title, due, done: false, countdown: countdown(due, plan.now, urgentDays), waitingDays: st.waitingDays, parentTitle: item.title });
+		}
+	}
+	const waiting = [...items.filter(i => i.waitingDays !== undefined), ...extra.values()].sort((a, b) => (b.waitingDays ?? 0) - (a.waitingDays ?? 0));
 	const main = items.filter(i => i.waitingDays === undefined && !nested.has(i.path));
 	return { main, waiting };
 }

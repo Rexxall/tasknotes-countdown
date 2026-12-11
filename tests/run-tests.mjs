@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = await mkdtemp(path.join(tmpdir(), 'tnc-tests-'));
-const testNames = ['core', 'plan', 'extras', 'sample', 'today', 'regressions', 'panels'];
+const testNames = ['core', 'plan', 'extras', 'sample', 'today', 'regressions', 'panels', 'round2', 'panels2'];
 
 try {
     await build({
