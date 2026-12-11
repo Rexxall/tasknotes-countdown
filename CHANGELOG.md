@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- **Today plans to the hour.** Work is ordered by its due time, not only its due day, so a deadline at 10:00 comes before one at 18:00 the same day even when the later one is shorter.
+- Work already past its due time shows *Overdue* in Today and never counts as on time. The line under Today first says how many can no longer be on time, then what the rest needs a day.
+- A step dated after its own deadline is planned by the deadline's date, so Today and the card no longer disagree about how tight it is.
+- A step whose projects link to two deadlines is one piece of work in Today, not two. A deadline inside another deadline brings its own steps into Today, so estimates on steps of steps are counted.
+- Time tracked today on the deadlines in view and on their steps, finished or not, comes off today's hours: a deadline finished this morning no longer leaves its hours to be handed out again.
+- While Today is showing, the nearest deadline's card still lists the steps Today does not, such as steps without an estimate, and waiting steps without a date of their own in a base that lists only dated notes. In 0.5.0 these disappeared from both.
+- With *Count the deadline’s own estimate if larger* on, time tracked on a step, or a finished step, no longer comes back as work not split into steps yet.
+- Today's time tiles show exact minutes (`1h15`), so they add up to the hours Today gives out. Its load meter no longer reports a value above its maximum to screen readers; the full sentence is its value text.
+- *Open the sample countdown* opens only the base *Try it with sample tasks* wrote, and only while a note marked `sample: true` is left. Any other `.base` in `Countdown sample/` is yours and is left alone; with the samples gone the button goes back to *Try it with sample tasks*.
+- The two-second check for TaskNotes stops as soon as the panel showing the notice closes, and the notice and its button follow TaskNotes from not installed to installed but off.
+- Removed the old script for the README art and demo GIFs; it no longer made the images the README uses.
+- **Corrections to the 0.5.0 notes.** Today does not appear for any time estimate: it needs estimated work you can do now, so an estimate only on a step you are waiting on does not bring it up. The card and Today do not always show the same hours: Today leaves out steps you are waiting on. The two-second check kept running after the panel closed, not every step moved into Today, and the sample button opened any `.base` in `Countdown sample/`; all three are fixed above.
+
 ## 0.5.0
 
 - **Today, across every deadline**: the sidebar and the Countdown view open with what to work on first today and for how long (earliest finish day first, within *Hours a day for deadlines*), the first piece of work that cannot fit with how many hours it is short, and how many hours a day finishing everything on time would take. Work that gets no time today shows the day it should be finished by. Waiting steps follow as *Chase* rows. Read-only: nothing is moved or rescheduled. Today appears once at least one task has a time estimate.
