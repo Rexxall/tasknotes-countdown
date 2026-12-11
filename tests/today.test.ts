@@ -89,10 +89,15 @@ test('waiting and finished steps are not work; deadlines without estimates are c
 	assert.equal(plan.unestimated, 1);
 });
 
-test('overdue work is due today, and nothing is planned before today', () => {
-	const plan = planToday([deadline('Late', '2026-12-01', 90)], OPTS);
-	assert.equal(plan.jobs[0].finishBy.getTime(), new Date(2026, 11, 7).getTime());
+test('overdue work comes first today and is marked overdue, not on time', () => {
+	const plan = planToday([deadline('Soon', '2026-12-09', 60), deadline('Late', '2026-12-01', 90)], OPTS);
+	assert.deepEqual(plan.jobs.map(j => j.title), ['Late', 'Soon']);
+	assert.equal(plan.jobs[0].overdue, true);
 	assert.equal(plan.jobs[0].today, 90);
+	assert.equal(plan.jobs[0].slack, -90);
+	assert.equal(plan.late, 1);
+	// Soon by the end of Dec 8: two days of 3 h, after Late's 90 minutes.
+	assert.equal(plan.jobs[1].slack, 2 * 180 - 150);
 });
 
 test('visible rows: today\'s work, the first that will not fit, then the next up to the limit', () => {
@@ -117,7 +122,14 @@ test('Today wording in three languages', () => {
 	assert.equal(en.flapDay(now, now), 'Today');
 	assert.equal(en.unestimated(2), '2 deadlines without an estimate are not counted');
 	assert.equal(zh.unestimated(2), '另有 2 个截止项没估时，未计入');
-	assert.equal(en.flap(150), '2.5h');
+	assert.equal(en.flap(150), '2h30');
+	assert.equal(en.flap(75), '1h15');
+	assert.equal(en.flap(120), '2h');
 	assert.equal(zh.need(225, 180), '全部按时要每天 3\u00a0小时 45\u00a0分，你只有 3\u00a0小时');
 	assert.equal(en.need(120, 180), 'All on time at 2\u00a0h a day; you have 3\u00a0h');
+	assert.equal(en.need(0, 180, 1), '1 can no longer be on time');
+	assert.equal(en.need(240, 180, 2), '2 can no longer be on time; the rest needs 4\u00a0h a day; you have 3\u00a0h');
+	assert.equal(zh.need(60, 180, 1), '1 件已赶不上；其余只需每天 1\u00a0小时，你有 3\u00a0小时');
+	assert.equal(ja.need(240, 180, 1), '1件はもう間に合いません。ほかを間に合わせるには1日4時間、使えるのは3時間');
+	assert.equal(en.todayRow('Fee', 30, -30, undefined, true), 'Fee, 30 min today, Overdue');
 });

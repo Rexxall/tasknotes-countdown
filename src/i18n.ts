@@ -186,10 +186,12 @@ export class Strings {
 		return lang === 'zh' ? `已等 ${days} 天` : lang === 'ja' ? `${days}日待ち` : `Waiting ${days} ${days === 1 ? 'day' : 'days'}`;
 	}
 
-	/** "3h", "45m", "1.5h": the figure on a split-flap tile, the same in every language. */
+	/** "3h", "45m", "1h15": the figure on a split-flap tile, the same in every language. Exact, so the tiles add up. */
 	flap(minutes: number): string {
-		if (minutes < 60) return `${Math.max(1, Math.round(minutes / 5) * 5)}m`;
-		return `${Math.round((minutes / 60) * 2) / 2}h`;
+		const m = Math.max(1, Math.round(minutes));
+		if (m < 60) return `${m}m`;
+		const h = Math.floor(m / 60), r = m % 60;
+		return r ? `${h}h${String(r).padStart(2, '0')}` : `${h}h`;
 	}
 
 	/** To five minutes, for a daily figure compared with another: "3 h 45 min" / "3 小时 45 分" / "3時間45分". */
@@ -202,12 +204,21 @@ export class Strings {
 		return lang === 'zh' ? `${h} 小时 ${r} 分` : lang === 'ja' ? `${h}時間${r}分` : `${h} h ${r} min`;
 	}
 
-	/** The line under Today: what finishing everything on time takes a day, against what you have. */
-	need(need: number, capacity: number): string {
+	/**
+	 * The line under Today: what finishing everything on time takes a day, against what you have.
+	 * `late` jobs cannot be on time whatever the hours (overdue, or due sooner than the work takes): said first.
+	 */
+	need(need: number, capacity: number, late = 0): string {
 		const { lang } = this;
 		// Keep "3 h" together so a narrow panel never leaves the unit alone on the next line.
 		const glue = (t: string) => t.replace(/(\d) (?=\S)/g, '$1\u00a0');
 		const n = glue(this.exact(need)), c = glue(this.exact(capacity));
+		if (late > 0) {
+			const head = lang === 'zh' ? `${late} 件已赶不上` : lang === 'ja' ? `${late}件はもう間に合いません` : `${late} can no longer be on time`;
+			if (need === 0) return head;
+			if (need <= capacity) return lang === 'zh' ? `${head}；其余只需每天 ${n}，你有 ${c}` : lang === 'ja' ? `${head}。ほかは1日${n}で間に合います（使えるのは${c}）` : `${head}; the rest at ${n} a day; you have ${c}`;
+			return lang === 'zh' ? `${head}；其余要每天 ${n}，你只有 ${c}` : lang === 'ja' ? `${head}。ほかを間に合わせるには1日${n}、使えるのは${c}` : `${head}; the rest needs ${n} a day; you have ${c}`;
+		}
 		if (need <= capacity) return lang === 'zh' ? `全部按时只需每天 ${n}，你有 ${c}` : lang === 'ja' ? `1日${n}で全部間に合います（使えるのは${c}）` : `All on time at ${n} a day; you have ${c}`;
 		return lang === 'zh' ? `全部按时要每天 ${n}，你只有 ${c}` : lang === 'ja' ? `全部間に合わせるには1日${n}、使えるのは${c}` : `All on time needs ${n} a day; you have ${c}`;
 	}
@@ -241,11 +252,11 @@ export class Strings {
 	}
 
 	/** Accessible name of a row in Today. */
-	todayRow(title: string, minutes: number, slack: number, finishBy?: string): string {
+	todayRow(title: string, minutes: number, slack: number, finishBy?: string, overdue = false): string {
 		const parts = [title];
 		if (minutes <= 0 && finishBy) parts.push(this.lang === 'zh' ? `${finishBy}前完成` : this.lang === 'ja' ? `${finishBy}までに完了` : `finish by ${finishBy}`);
 		if (minutes > 0) parts.push(this.lang === 'zh' ? `今天 ${this.duration(minutes)}` : this.lang === 'ja' ? `今日${this.duration(minutes)}` : `${this.duration(minutes)} today`);
-		parts.push(this.slack(slack));
+		parts.push(overdue ? this.t('overdue') : this.slack(slack));
 		return parts.join(', ');
 	}
 

@@ -1,6 +1,6 @@
 // "Can I make it?" — the part a plain countdown cannot do, because it needs TaskNotes'
 // subtasks, time estimates, tracked time and statuses. Pure logic, no Obsidian imports.
-import { dayDiff, isDone, parseDue, type TaskLike } from './core';
+import { dayDiff, isDone, parseDue, type DueDate, type TaskLike } from './core';
 
 export interface PlanOptions {
 	now: Date;
@@ -27,6 +27,8 @@ export interface Step {
 	startBy: Date | null;
 	/** Day the step is planned to be finished: its due date (or the parent's) minus the buffer. */
 	finishBy: Date | null;
+	/** Its own due date, or the parent's when it has none. */
+	due: DueDate | null;
 	/** Whole days this step has been waiting, for waiting steps. */
 	waitingDays: number | null;
 	remainingMinutes: number;
@@ -88,9 +90,26 @@ export function trackedMinutes(t: TaskDetail): number {
 	return Math.round(sum);
 }
 
+export function estimateOf(t: TaskDetail): number {
+	return typeof t.timeEstimate === 'number' && t.timeEstimate > 0 ? t.timeEstimate : 0;
+}
+
 export function remainingOf(t: TaskDetail): number {
-	const est = typeof t.timeEstimate === 'number' && t.timeEstimate > 0 ? t.timeEstimate : 0;
-	return Math.max(0, est - trackedMinutes(t));
+	return Math.max(0, estimateOf(t) - trackedMinutes(t));
+}
+
+/** Minutes of a task's time entries that fall today, up to now; a running timer counts until now. */
+export function trackedToday(t: TaskDetail, now: Date): number {
+	const from = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+	let sum = 0;
+	for (const e of t.timeEntries ?? []) {
+		const start = e.startTime ? Date.parse(e.startTime) : NaN;
+		if (isNaN(start)) continue;
+		const end = e.endTime ? Date.parse(e.endTime) : now.getTime();
+		if (isNaN(end)) continue;
+		sum += Math.max(0, Math.min(end, now.getTime()) - Math.max(start, from)) / 60000;
+	}
+	return Math.round(sum);
 }
 
 export function isWaiting(t: TaskDetail, marker: string): boolean {
@@ -143,7 +162,7 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 		else if (startBy && startBy.getTime() < today.getTime()) state = 'late';
 		else if (startBy && startBy.getTime() === today.getTime()) state = 'start-now';
 		else state = 'later';
-		return { path: t.path, title: t.title?.trim() || t.path.replace(/^.*\//, '').replace(/\.md$/i, ''), state, startBy, finishBy, waitingDays: waiting ? waitingDaysOf(t, o.now) : null, remainingMinutes: remaining };
+		return { path: t.path, title: t.title?.trim() || t.path.replace(/^.*\//, '').replace(/\.md$/i, ''), state, startBy, finishBy, due: done ? null : due, waitingDays: waiting ? waitingDaysOf(t, o.now) : null, remainingMinutes: remaining };
 	});
 
 	const order: Record<StepState, number> = { late: 0, 'start-now': 1, waiting: 2, started: 3, later: 4, done: 5 };
@@ -151,7 +170,10 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 	const inSteps = steps.reduce((n, s) => n + s.remainingMinutes, 0);
 	// By default the steps are the plan, as before 0.5. With largerEstimate, a deadline estimated at 15 h
 	// with 7 h of estimated steps still has 8 h nobody has split out yet: the larger of the two counts.
-	const unsplit = o.largerEstimate ? Math.max(0, remainingOf(parent) - inSteps) : 0;
+	// The steps cover their whole estimates (or the time tracked on them, if more), done or not, so time
+	// tracked on a step never comes back as unsplit work; time tracked on the deadline itself comes off it.
+	const covered = kids.reduce((n, t) => n + Math.max(estimateOf(t), trackedMinutes(t)), 0);
+	const unsplit = o.largerEstimate ? Math.max(0, estimateOf(parent) - covered - trackedMinutes(parent)) : 0;
 	const remaining = inSteps + unsplit;
 	const perDay = Math.ceil(remaining / daysLeft);
 	return {

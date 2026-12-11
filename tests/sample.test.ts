@@ -69,3 +69,16 @@ test('existing files are skipped, never overwritten', () => {
 	assert.ok(create.every(f => !taken.has(f.path)));
 	assert.equal(planSampleWrites(files, () => true).create.length, 0);
 });
+
+test('the sample base is known by its file name and content, in every language and field mapping', async () => {
+	const { isSampleBase, isSampleBaseName } = await import('../src/sample');
+	for (const lang of ['en', 'zh', 'ja'] as const) {
+		const base = sampleFiles({ today: TODAY, lang, taskNotes: true, fields: { due: 'deadline', status: 'state' } }).find(f => f.path.endsWith('.base'))!;
+		assert.ok(isSampleBaseName(base.path.split('/').pop()!), base.path);
+		assert.ok(isSampleBase(base.content), lang);
+	}
+	assert.equal(isSampleBaseName('预算.base'), false);
+	assert.equal(isSampleBase('filters:\n  and:\n    - file.hasTag("budget")\nviews:\n  - type: table\n'), false);
+	// The user's own countdown base on the sample folder, without the sample filter, is theirs.
+	assert.equal(isSampleBase('filters:\n  and:\n    - "file.inFolder(\\"Countdown sample\\")"\nviews:\n  - type: tasknotes-countdown\n'), false);
+});

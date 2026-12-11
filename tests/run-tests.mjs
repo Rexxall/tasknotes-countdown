@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = await mkdtemp(path.join(tmpdir(), 'tnc-tests-'));
-const testNames = ['core', 'plan', 'extras', 'sample', 'today'];
+const testNames = ['core', 'plan', 'extras', 'sample', 'today', 'regressions', 'panels'];
 
 try {
     await build({
@@ -19,7 +19,9 @@ try {
         format: 'cjs',
         target: 'node18',
         sourcemap: 'inline',
-        logLevel: 'silent'
+        logLevel: 'silent',
+        // The plugin's views import Obsidian; tests get a small stand-in instead.
+        alias: { obsidian: path.join(root, 'tests/stubs/obsidian.ts') }
     });
 
     const result = spawnSync(process.execPath, ['--test', ...testNames.map(name => path.join(outDir, `${name}.test.cjs`))], { stdio: 'inherit' });

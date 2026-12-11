@@ -3,11 +3,11 @@ import type { CountdownBasesView } from './bases-view';
 import { VIEW_TYPE, createBasesView, viewOptions } from './bases-view';
 import { countdownBase, parseBlock, parseTagList, taskFilter } from './core';
 import { Strings, langFrom } from './i18n';
-import { TaskIndex, arrange, sidebarItems, type Arranged } from './model';
+import { TaskIndex, arrange, minutesWorkedToday, sidebarItems, type Arranged } from './model';
 import type { PlanOptions } from './plan';
 import { renderEmpty, renderSections } from './render';
 import { planToday, type TodayPlan } from './today';
-import { SAMPLE_FOLDER, planSampleWrites, sampleFiles } from './sample';
+import { SAMPLE_FOLDER, isSampleBase, isSampleBaseName, planSampleWrites, sampleFiles } from './sample';
 import { drawCard } from './share';
 import type { CountdownItem } from './core';
 import { CountdownSidebar, SIDEBAR_TYPE } from './sidebar';
@@ -50,6 +50,9 @@ export default class TaskNotesCountdown extends Plugin {
 	private refreshSoon = debounce(() => void this.reload(), 250, true);
 	/** Runs only while a panel says TaskNotes is not there, so turning it on shows up within seconds. */
 	private watchTimer: number | null = null;
+	/** Panels showing the "TaskNotes is not there" notice, and the state that notice describes. */
+	private notices = new Set<HTMLElement>();
+	private noticeState: Access['state'] | null = null;
 
 	// Startup stays light: settings and registrations. Tasks are read once TaskNotes is ready.
 	async onload(): Promise<void> {
@@ -106,16 +109,37 @@ export default class TaskNotesCountdown extends Plugin {
 		this.disconnect();
 	}
 
-	/** A panel is showing "TaskNotes is not there": look again every two seconds until it is. */
+	/**
+	 * A panel is showing "TaskNotes is not there": look again every two seconds until it is, while that
+	 * panel is open. A change from not installed to installed but off redraws the notice.
+	 */
 	watchForTaskNotes(): void {
 		if (this.watchTimer !== null) return;
 		this.watchTimer = window.setInterval(() => {
+			if (!this.pruneNotices()) return;
 			const found = access(this.app);
-			if (found.state !== 'ready') return;
-			this.stopWatching();
-			this.connect(found.api);
+			if (found.state === 'ready') {
+				this.stopWatching();
+				this.connect(found.api);
+			} else if (found.state !== this.noticeState) {
+				this.redraw();
+			}
 		}, 2000);
 		this.registerInterval(this.watchTimer);
+	}
+
+	/** A panel closed: it no longer needs the check. */
+	forgetNotice(el: HTMLElement): void {
+		this.notices.delete(el);
+		this.pruneNotices();
+	}
+
+	/** Drops notices no longer on screen; stops the check when none is left. False when stopped. */
+	private pruneNotices(): boolean {
+		for (const el of this.notices) if (!el.isConnected) this.notices.delete(el);
+		if (this.notices.size > 0) return true;
+		this.stopWatching();
+		return false;
 	}
 
 	private stopWatching(): void {
@@ -127,6 +151,8 @@ export default class TaskNotesCountdown extends Plugin {
 	/** What a panel shows when TaskNotes is missing, off or too old, with the one button that fixes it. */
 	renderNotReady(parent: HTMLElement, state: Exclude<Access['state'], 'ready'>, withSample: boolean): void {
 		const s = this.strings();
+		this.notices.add(parent);
+		this.noticeState = state;
 		this.watchForTaskNotes();
 		const title = state === 'missing' ? 'missingTitle' : state === 'off' ? 'offTitle' : 'oldTitle';
 		const text = state === 'missing' ? 'missingText' : state === 'off' ? 'offText' : 'oldText';
@@ -140,22 +166,35 @@ export default class TaskNotesCountdown extends Plugin {
 		if (withSample) this.sampleButton(actions, false);
 	}
 
-	/** The sample countdown already written by "Try it with sample tasks", if it is still there. */
-	sampleBaseFile(): TFile | null {
+	/**
+	 * The sample countdown "Try it with sample tasks" wrote, by its file name, while a sample note is left.
+	 * Any other .base in the folder is the user's own. Content is checked by `sampleBase`.
+	 */
+	private sampleBaseCandidate(): TFile | null {
 		const folder = this.app.vault.getFolderByPath(SAMPLE_FOLDER);
-		const base = folder?.children.find((f): f is TFile => f instanceof TFile && f.extension === 'base');
-		return base ?? null;
+		if (!folder) return null;
+		const files = folder.children.filter((f): f is TFile => f instanceof TFile);
+		const hasNotes = files.some(f => f.extension === 'md' && isSampleNote(this.app.metadataCache.getFileCache(f)?.frontmatter));
+		return hasNotes ? files.find(f => f.extension === 'base' && isSampleBaseName(f.name)) ?? null : null;
+	}
+
+	/** The sample countdown, if it is still there and still the one this plugin wrote. */
+	async sampleBase(): Promise<TFile | null> {
+		const file = this.sampleBaseCandidate();
+		return file && isSampleBase(await this.app.vault.cachedRead(file)) ? file : null;
 	}
 
 	/** "Try it with sample tasks", or, once the samples exist, a button that opens them instead of asking again. */
 	sampleButton(parent: HTMLElement, cta: boolean): HTMLButtonElement {
 		const s = this.strings();
-		const existing = this.sampleBaseFile();
-		const btn = parent.createEl('button', { cls: [cta ? 'mod-cta' : '', 'tcd-sample'].filter(Boolean), text: s.t(existing ? 'sampleOpen' : 'sampleTry') });
+		const btn = parent.createEl('button', { cls: [cta ? 'mod-cta' : '', 'tcd-sample'].filter(Boolean), text: s.t(this.sampleBaseCandidate() ? 'sampleOpen' : 'sampleTry') });
+		// The name says it is the sample; its content confirms it a moment later.
+		void this.sampleBase().then(file => btn.setText(s.t(file ? 'sampleOpen' : 'sampleTry')));
 		btn.addEventListener('click', () => {
-			const file = this.sampleBaseFile();
-			if (file) void this.app.workspace.getLeaf(false).openFile(file);
-			else this.offerSampleTasks();
+			void this.sampleBase().then(file => {
+				if (file) void this.app.workspace.getLeaf(false).openFile(file);
+				else this.offerSampleTasks();
+			});
 		});
 		return btn;
 	}
@@ -167,9 +206,17 @@ export default class TaskNotesCountdown extends Plugin {
 		setting.openTabById('community-plugins');
 	}
 
-	/** Today across every listed deadline: what to work on first and which deadline will not fit. */
-	today(main: CountdownItem[], now: Date): TodayPlan {
-		return planToday(main, { now, minutesPerDay: Math.max(15, Math.round(this.settings.hoursPerDay * 60)), bufferDays: Math.max(0, this.settings.bufferDays) });
+	/**
+	 * Today across every listed deadline: what to work on first and which deadline will not fit.
+	 * `roots`: the deadlines in view, done or not; time tracked on them and their steps today is already spent.
+	 */
+	today(main: CountdownItem[], now: Date, roots: Iterable<string> = main.map(i => i.path)): TodayPlan {
+		return planToday(main, {
+			now,
+			minutesPerDay: Math.max(15, Math.round(this.settings.hoursPerDay * 60)),
+			bufferDays: Math.max(0, this.settings.bufferDays),
+			workedToday: minutesWorkedToday(this.index, roots, now),
+		});
 	}
 
 	strings(): Strings {
@@ -439,6 +486,7 @@ class CountdownBlock extends MarkdownRenderChild {
 
 	onunload(): void {
 		this.plugin.registerBlock(this, false);
+		this.plugin.forgetNotice(this.containerEl);
 	}
 
 	render(): void {
@@ -461,6 +509,10 @@ class CountdownBlock extends MarkdownRenderChild {
 		}
 		renderSections(el, [{ label: '', items }], { strings, now, open: (path, evt) => void this.plugin.app.workspace.openLinkText(path, '', evt.metaKey || evt.ctrlKey) });
 	}
+}
+
+function isSampleNote(fm: Record<string, unknown> | undefined): boolean {
+	return fm?.sample === true || fm?.sample === 'true';
 }
 
 function validWhole(v: number, min: number, max: number): boolean {

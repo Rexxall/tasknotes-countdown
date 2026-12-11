@@ -1,7 +1,7 @@
 import { ItemView, Keymap, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { parseTagList, pickHero } from './core';
 import { renderEmpty, renderHero, renderSections, renderToday, type RenderOptions, type Section } from './render';
-import { recentlyFinished } from './model';
+import { deadlineRoots, recentlyFinished } from './model';
 import { access } from './tasknotes';
 import type TaskNotesCountdown from './main';
 
@@ -45,6 +45,7 @@ export class CountdownSidebar extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		if (this.body) this.plugin.forgetNotice(this.body);
 		this.body = null;
 		this.contentEl.empty();
 	}
@@ -74,10 +75,11 @@ export class CountdownSidebar extends ItemView {
 		}
 		const o: RenderOptions = { strings, now, open: (path, evt) => void this.app.workspace.openLinkText(path, '', Keymap.isModEvent(evt)) };
 		// Today first: it plans across every deadline, not only the ones that fit the list. Waiting steps are its chase rows.
-		const today = this.plugin.today(main, now);
-		const boarded = renderToday(body, today, waiting, o);
+		const today = this.plugin.today(main, now, deadlineRoots(this.plugin.index, { tags }));
+		const shown = renderToday(body, today, waiting, o);
+		const boarded = shown !== null;
 		const hero = pickHero(items);
-		if (hero) renderHero(body, hero, o, () => void this.plugin.share(hero), today.jobs.length === 0);
+		if (hero) renderHero(body, hero, o, () => void this.plugin.share(hero), shown ?? undefined);
 		const rest = items.filter(i => i !== hero);
 		const sections: Section[] = [
 			{ label: strings.band('overdue'), items: rest.filter(i => i.countdown.band === 'overdue') },

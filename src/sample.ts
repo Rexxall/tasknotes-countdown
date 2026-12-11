@@ -78,6 +78,18 @@ export function sampleFiles(o: SampleOptions): SampleFile[] {
 	return files;
 }
 
+/** File names the sample base gets, in every interface language. */
+export const SAMPLE_BASE_NAMES: readonly string[] = (['en', 'zh', 'ja'] as const).map(l => `${fileName(W.base[l])}.base`);
+
+export function isSampleBaseName(name: string): boolean {
+	return SAMPLE_BASE_NAMES.includes(name);
+}
+
+/** True for a base `sampleBase` wrote: limited to the sample folder and its notes, with the Countdown view. */
+export function isSampleBase(content: string): boolean {
+	return content.includes(JSON.stringify(`file.inFolder("${SAMPLE_FOLDER}")`)) && content.includes('"note.sample == true"') && /^\s*- type: tasknotes-countdown\s*$/m.test(content);
+}
+
 /** A base limited to the sample folder, with the Countdown view. */
 export function sampleBase(viewName: string, due = 'due', status = 'status'): string {
 	return [

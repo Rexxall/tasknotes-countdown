@@ -83,8 +83,11 @@ export class CountdownBasesView extends BasesView {
 		const arranged = arrange(all, this.plugin.index, this.plugin.planOptions(now));
 		const { main } = arranged;
 		// Today plans across this base's open deadlines; its chase rows take the first waiting tasks.
-		const today = this.plugin.index.loaded ? this.plugin.today(main, now) : null;
-		const boarded = !!today && renderToday(root, today, arranged.waiting, o);
+		// Time worked today on anything this base lists, done or not, comes off today's hours.
+		const roots = groups.flatMap(g => g.entries.map(e => e.file.path));
+		const today = this.plugin.index.loaded ? this.plugin.today(main, now, roots) : null;
+		const shown = today ? renderToday(root, today, arranged.waiting, o) : null;
+		const boarded = shown !== null;
 		const waiting = boarded ? arranged.waiting.slice(3) : arranged.waiting;
 		const inMain = new Set(main);
 		const hero = pickHero([...main].sort(compareItems));
@@ -108,7 +111,7 @@ export class CountdownBasesView extends BasesView {
 			renderEmpty(root, 'hourglass', strings.t('emptyTitle'), strings.t('emptyText'));
 			return;
 		}
-		if (hero) renderHero(root, hero, o, () => void this.plugin.share(hero), !today || today.jobs.length === 0);
+		if (hero) renderHero(root, hero, o, () => void this.plugin.share(hero), shown ?? undefined);
 		renderSections(root, sections, o);
 	}
 

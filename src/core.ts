@@ -39,6 +39,10 @@ export interface CountdownItem {
 	elapsed?: number | null;
 	/** For finished tasks: days before the due date (negative when late). */
 	finishedEarly?: number | null;
+	/** Has a time estimate on itself or a step, even one already used up. Set from TaskNotes. */
+	estimated?: boolean;
+	/** Listed deadlines whose projects link to this one: folded into its card, planned with it in Today. */
+	inner?: CountdownItem[];
 }
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
