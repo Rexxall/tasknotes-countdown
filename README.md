@@ -5,6 +5,10 @@
   <img src="assets/readme/hero-light.png" width="100%" alt="TaskNotes Countdown: split-flap digits showing 04 days left above the nearest deadline card: Graduate application - Tokyo, 4 days left, 88% of the time gone, 1.5 h a day.">
 </picture>
 
+<h3 align="center">Three deadlines each look fine. Together you are 13 hours short.</h3>
+
+<p align="center">Give each step an estimate and say how many hours a day you have. It adds up the work left across every deadline, tells you what to do today and names the first step that will not fit.</p>
+
 <p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/tasknotes-countdown/">See how it works</a></p>
 
 <picture>
@@ -20,13 +24,16 @@
 
 **Needs** Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END -->+ with the core **Bases** plugin, desktop or mobile; TaskNotes 4 or later for the sidebar list, status bar and plans. **Costs** nothing: no account, no network, and it never changes a task.
 
-## Use it from your AI agent
+## Everything else
+
+<details>
+<summary><b>Use it from your AI agent</b></summary>
 
 [`skills/tasknotes-countdown/`](skills/tasknotes-countdown/) contains the commands and file formats your agent can use.
 Copy the folder into `~/.claude/skills/` for Claude Code or `~/.codex/skills/` for Codex.
 Enable **Settings → General → Command line interface** in Obsidian Desktop.
 
-## Everything else
+</details>
 
 <details>
 <summary><b>Every feature</b></summary>
