@@ -5,7 +5,7 @@
   <img src="assets/readme/hero-ja-light.png" width="100%" alt="TaskNotes Countdown：残り日数なら誰でもわかる。問題は、まだ間に合うか。パタパタ表示の数字で残り 04 日、その下にいちばん近い締め切りのカード：Graduate application - Tokyo、残り 4 日、経過 88%、1 日 1.5 時間。">
 </picture>
 
-<p align="center">各ステップに見積もり時間を入れ、1 日に使える時間を決めておきます。すべての締め切りの残り作業を合計して、今日やることを示し、入りきらない最初のステップを教えてくれます。</p>
+<p align="center">各ステップに見積もり時間を設定し、1 日に使える時間を決めておきます。すべての締め切りについて残りの作業時間を合計し、今日やることと、予定に収まらない最初のステップを教えてくれます。</p>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>Obsidian でインストール</b></a> · <a href="https://rexxall.github.io/tasknotes-countdown/">使い方を見る</a></p>
 
