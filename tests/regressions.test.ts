@@ -72,6 +72,31 @@ test('3 a step shared by two deadlines is one piece of work, not two', () => {
 	assert.ok(plan.need <= plan.capacity);
 });
 
+test('larger estimate deducts a step shared by two branches only once', () => {
+	const tasks = [
+		T('A', { due: '2026-12-07', timeEstimate: 240 }),
+		T('B', { projects: ['[[A]]'] }),
+		T('C', { projects: ['[[A]]'] }),
+		T('S', { projects: ['[[B]]', '[[C]]'], timeEstimate: 120 }),
+	];
+	assert.equal(sum(planToday(arranged(tasks).main, OPTS)), 120);
+	const plan = planToday(arranged(tasks, LARGER).main, OPTS);
+	assert.equal(sum(plan), 240);
+	assert.equal(plan.jobs.find(j => j.unsplit && j.title === 'A')?.minutes, 120);
+	assert.equal(plan.jobs.filter(j => j.title === 'S').length, 1);
+});
+
+test('larger estimate skips a nested deduction for a direct step', () => {
+	const { main } = arranged([
+		T('A', { due: '2026-12-20', timeEstimate: 240 }),
+		T('B', { due: '2026-12-10', projects: ['[[A]]'] }),
+		T('S', { projects: ['[[A]]', '[[B]]'], timeEstimate: 120 }),
+	], LARGER);
+	const plan = planToday(main, OPTS);
+	assert.equal(sum(plan), 240);
+	assert.equal(plan.jobs.find(j => j.title === 'S')?.parentTitle, 'B');
+});
+
 test('3 steps of steps count: A ⊃ B ⊃ C with only C estimated still shows C in Today', () => {
 	const { main } = arranged([
 		T('A', { due: '2026-12-20' }),

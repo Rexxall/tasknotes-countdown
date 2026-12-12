@@ -91,7 +91,7 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	// A deadline reached again through a parent with an earlier date is planned again by that date.
 	const reached = new Map<string, Target>();
 	/** Plans a deadline's steps; returns the minutes it added through steps without an estimate of their own. */
-	const visit = (item: CountdownItem, cap: Target | null, outerTitle?: string): number => {
+	const visit = (item: CountdownItem, cap: Target | null, outerTitle?: string, covered?: Set<string>): number => {
 		if (item.done || item.waitingDays !== undefined) return 0;
 		// A date inherited from a parent says nothing here: the parent planning it gives the date.
 		const own = item.dueFromParent && cap ? cap : combine(targetOf(item.due), cap);
@@ -100,13 +100,15 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		reached.set(item.path, own);
 		const inner = new Map((item.inner ?? []).map(i => [i.path, i]));
 		const plan = item.plan;
+		// planFor already deducted direct steps. Share their paths across this deadline's branches.
+		if (plan && plan.unsplitMinutes > 0 && plan.steps.length > 0) covered = new Set(plan.steps.map(s => s.path));
 		let added = 0, through = 0;
 		for (const step of plan?.steps ?? []) {
 			if (step.state === 'done' || step.state === 'waiting') continue;
 			const sub = inner.get(step.path);
 			if (sub && !sub.ownEstimate) {
 				// A listed step with no estimate of its own: its work is its own steps'.
-				const m = visit(sub, own, item.title);
+				const m = visit(sub, own, item.title, covered);
 				through += m;
 				added += m;
 				continue;
@@ -114,7 +116,10 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 			if (step.remainingMinutes <= 0) continue;
 			const t = step.due ? combine(targetOf(step.due), own) : own;
 			add({ path: step.path, title: step.title, parentTitle: item.title, target: t, minutes: step.remainingMinutes });
-			added += step.remainingMinutes;
+			if (!covered?.has(step.path)) {
+				covered?.add(step.path);
+				added += step.remainingMinutes;
+			}
 		}
 		// With the larger estimate on, work found below steps without estimates comes off the deadline's unsplit part.
 		const unsplit = plan ? Math.max(0, plan.unsplitMinutes - (plan.steps.length > 0 ? through : 0)) : 0;
