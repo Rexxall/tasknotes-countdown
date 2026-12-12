@@ -5,6 +5,8 @@
   <img src="assets/readme/hero-ja-light.png" width="100%" alt="TaskNotes Countdown：残り日数なら誰でもわかる。問題は、まだ間に合うか。パタパタ表示の数字で残り 04 日、その下にいちばん近い締め切りのカード：Graduate application - Tokyo、残り 4 日、経過 88%、1 日 1.5 時間。">
 </picture>
 
+<p align="center">各ステップに見積もり時間を入れ、1 日に使える時間を決めておきます。すべての締め切りの残り作業を合計して、今日やることを示し、入りきらない最初のステップを教えてくれます。</p>
+
 <p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>Obsidian でインストール</b></a> · <a href="https://rexxall.github.io/tasknotes-countdown/">使い方を見る</a></p>
 
 <picture>
@@ -20,13 +22,16 @@
 
 **必要なもの：** Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END --> 以降とコアプラグイン **Bases**。デスクトップとモバイルに対応。サイドバーの一覧、ステータスバー、計画には TaskNotes 4 以降が必要です。**料金：** 無料。アカウント不要、通信なし、タスクを書き換えることもありません。
 
-## AI エージェントから使う
+## そのほかの説明
+
+<details>
+<summary><b>AI エージェントから使う</b></summary>
 
 [`skills/tasknotes-countdown/`](skills/tasknotes-countdown/) に、エージェントが使えるコマンドとファイル形式をまとめています。
 Claude Code なら `~/.claude/skills/`、Codex なら `~/.codex/skills/` にフォルダごとコピーしてください。
 Obsidian デスクトップ版の「設定 → 一般」でコマンドラインインターフェースを有効にします。
 
-## そのほかの説明
+</details>
 
 <details>
 <summary><b>すべての機能</b></summary>

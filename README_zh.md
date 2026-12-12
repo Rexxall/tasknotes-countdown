@@ -5,6 +5,8 @@
   <img src="assets/readme/hero-zh-light.png" width="100%" alt="TaskNotes Countdown：剩几天谁都会算，难的是还来得及吗？翻页数字显示还剩 04 天，下面是最近的截止卡片：Graduate application - Tokyo，还剩 4 天，时间已过 88%，每天 1.5 小时。">
 </picture>
 
+<p align="center">给每个步骤填上估时，再告诉它你每天能投入几小时。它把所有截止剩下的活加在一起，告诉你今天先做什么，并指出第一件排不下的步骤。</p>
+
 <p align="center"><a href="https://community.obsidian.md/plugins/tasknotes-countdown"><b>在 Obsidian 里安装</b></a> · <a href="https://rexxall.github.io/tasknotes-countdown/">看它怎么用</a></p>
 
 <picture>
@@ -20,13 +22,16 @@
 
 **需要：** Obsidian <!-- DOCS-SYNC:START min -->1.12.2<!-- DOCS-SYNC:END --> 或更新，并打开核心插件 **Bases**，电脑和手机都能用；侧栏列表、状态栏和计划需要 TaskNotes 4 或更新版本。**免费：** 不用注册，不联网，从不改动任务。
 
-## 让你的 AI agent 调用
+## 其余内容
+
+<details>
+<summary><b>让你的 AI agent 调用</b></summary>
 
 [`skills/tasknotes-countdown/`](skills/tasknotes-countdown/) 说明了 agent 可以调用的命令和读写的文件格式。
 把这个文件夹复制到 Claude Code 的 `~/.claude/skills/` 或 Codex 的 `~/.codex/skills/`。
 在 Obsidian 桌面版的「设置 → 通用」中启用命令行界面。
 
-## 其余内容
+</details>
 
 <details>
 <summary><b>全部功能</b></summary>
