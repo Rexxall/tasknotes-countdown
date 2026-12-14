@@ -229,6 +229,8 @@ export class Setting {
 	constructor(_: unknown) {}
 }
 export const Keymap = { isModEvent: () => false };
+export const Platform = { isMacOS: true };
+export const apiVersion = '1.13.0';
 export function setIcon(): void {}
 export function getLanguage(): string { return 'en'; }
 export function normalizePath(p: string): string { return p.replace(/\/+/g, '/').replace(/^\/|\/$/g, ''); }

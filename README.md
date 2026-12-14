@@ -36,7 +36,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 <details>
 <summary><b>Something not working?</b></summary>
 
-Something not working? When TaskNotes is missing, turned off or older than version 4, the sidebar says so and offers a button to fix it; *How it reads TaskNotes* below explains what it needs. For anything else, [open an issue](https://github.com/Rexxall/tasknotes-countdown/issues/new) with the plugin version, your Obsidian and TaskNotes versions, and the steps that make it happen.
+Something not working? When TaskNotes is missing, turned off or older than version 4, the sidebar says so and offers a button to fix it; *How it reads TaskNotes* below explains what it needs. For anything else, press **Report a problem** at the bottom of **Settings → TaskNotes Countdown**, or [open a bug report](https://github.com/Rexxall/tasknotes-countdown/issues/new?template=bug.yml) yourself. The button fills in the plugin, Obsidian, TaskNotes and system versions; add the steps that make it happen.
 
 </details>
 
@@ -111,6 +111,8 @@ Both lines are optional; without them the block uses the sidebar's tags and show
 No network requests. Nothing leaves your vault. The plugin writes only three kinds of file, and only when you ask: `Countdown.base` when you run that command, the made-up notes in `Countdown sample/` (each marked `sample: true`, never overwriting a file) after you confirm *Create sample tasks*, and a share image when the clipboard cannot take it.
 
 **Clipboard:** only written, never read, and only when you press share.
+
+**Report a problem** in settings opens GitHub's issue form in your browser with the four versions in the link. Nothing else goes in it.
 
 </details>
 

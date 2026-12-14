@@ -38,6 +38,13 @@ export function access(app: App): Access {
 	return REQUIRED.every(c => api.hasCapability(c)) ? { state: 'ready', api } : { state: 'old' };
 }
 
+/** The installed TaskNotes version from its manifest, for the bug report link. Empty when it is not installed. */
+export function tasknotesVersion(app: App): string {
+	const manifests = (app as unknown as { plugins?: PluginRegistry }).plugins?.manifests;
+	const version = (manifests?.['tasknotes'] as { version?: unknown } | undefined)?.version;
+	return typeof version === 'string' ? version : '';
+}
+
 export function completedStatuses(api: TaskNotesApi | null): string[] {
 	const fromCatalog = api?.catalog.statuses().filter(s => s.isCompleted).map(s => s.value) ?? [];
 	return fromCatalog.length ? fromCatalog : ['done'];

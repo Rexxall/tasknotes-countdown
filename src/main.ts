@@ -1,4 +1,4 @@
-import { MarkdownRenderChild, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, debounce, getLanguage, normalizePath, type App, type EventRef, type SettingDefinitionItem } from 'obsidian';
+import { MarkdownRenderChild, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, apiVersion, debounce, getLanguage, normalizePath, type App, type EventRef, type SettingDefinitionItem } from 'obsidian';
 import type { CountdownBasesView } from './bases-view';
 import { VIEW_TYPE, createBasesView, viewOptions } from './bases-view';
 import { countdownBase, isDone, parseBlock, parseDue, parseTagList, taskFilter } from './core';
@@ -11,7 +11,8 @@ import { SAMPLE_FOLDER, isSampleBase, isSampleBaseName, planSampleWrites, sample
 import { drawCard } from './share';
 import type { CountdownItem } from './core';
 import { CountdownSidebar, SIDEBAR_TYPE } from './sidebar';
-import { TASK_EVENTS, access, completedStatuses, settingsSnapshot, viewsFolder, type Access, type TaskNotesApi } from './tasknotes';
+import { TASK_EVENTS, access, completedStatuses, settingsSnapshot, tasknotesVersion, viewsFolder, type Access, type TaskNotesApi } from './tasknotes';
+import { REPO, feedbackUrl, platformName } from './feedback';
 
 export interface Settings {
 	tags: string;
@@ -608,7 +609,24 @@ class CountdownSettingTab extends PluginSettingTab {
 					{ name: s.t('setLarger'), desc: s.t('setLargerDesc'), aliases: ['estimate', 'subtasks'], control: { type: 'toggle', key: 'largerEstimate' } },
 				],
 			},
+			{
+				type: 'group',
+				heading: s.t('settingsHelp'),
+				items: [
+					{ name: s.t('reportProblem'), desc: s.t('reportProblemDesc'), aliases: ['bug', 'issue', 'feedback'], action: () => this.openReport() },
+				],
+			},
 		];
+	}
+
+	/** Opens GitHub's bug form in the browser. Only the four versions go into the link. */
+	private openReport(): void {
+		window.open(feedbackUrl(REPO, {
+			pluginVersion: this.plugin.manifest.version,
+			obsidianVersion: apiVersion,
+			tasknotesVersion: tasknotesVersion(this.app),
+			os: platformName(Platform),
+		}));
 	}
 
 	getControlValue(key: string): unknown {
@@ -674,5 +692,7 @@ class CountdownSettingTab extends PluginSettingTab {
 			st.largerEstimate = v;
 			save();
 		}));
+		new Setting(containerEl).setName(s.t('settingsHelp')).setHeading();
+		new Setting(containerEl).setName(s.t('reportProblem')).setDesc(s.t('reportProblemDesc')).addButton(b => b.setButtonText(s.t('reportProblem')).onClick(() => this.openReport()));
 	}
 }

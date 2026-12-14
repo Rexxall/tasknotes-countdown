@@ -36,7 +36,7 @@ Obsidian デスクトップ版の「設定 → 一般」でコマンドライン
 <details>
 <summary><b>うまく動かないときは</b></summary>
 
-うまく動かないときは、まずサイドバーの表示を見てください。TaskNotes が入っていない、無効になっている、またはバージョン 4 より古い場合は、その旨と対処用のボタンが出ます。必要な条件は下の「TaskNotes の読み方」にあります。それ以外の問題は、プラグインのバージョン、Obsidian と TaskNotes のバージョン、再現手順を書いて [Issue を作成](https://github.com/Rexxall/tasknotes-countdown/issues/new)してください。
+うまく動かないときは、まずサイドバーの表示を見てください。TaskNotes が入っていない、無効になっている、またはバージョン 4 より古い場合は、その旨と対処用のボタンが出ます。必要な条件は下の「TaskNotes の読み方」にあります。それ以外の問題は、**設定 → TaskNotes Countdown** のいちばん下にある「問題を報告」を押すか、[不具合報告フォーム](https://github.com/Rexxall/tasknotes-countdown/issues/new?template=bug.yml)を開いてください。ボタンから開くと、プラグイン、Obsidian、TaskNotes、OS のバージョンが入力済みになります。あとは再現手順を書くだけです。
 
 </details>
 
@@ -111,6 +111,8 @@ tags: exam, deadline
 通信はしません。ボールトの外には何も出ません。書き込むファイルは次の 3 種類だけで、どれも頼まれたときだけです。コマンドを実行したときの `Countdown.base`、「サンプルタスクを作成」を確認したあとの `Countdown sample/` の架空ノート（どれも `sample: true` つきで、既存ファイルは上書きしません）、クリップボードに画像を入れられないときの共有画像です。
 
 **クリップボード：** 書き込むだけで読みません。書き込むのも共有を押したときだけです。
+
+設定の「問題を報告」は、GitHub の Issue フォームをブラウザで開きます。リンクに入るのはこの 4 つのバージョンだけです。
 
 </details>
 
