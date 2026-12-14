@@ -34,6 +34,13 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 </details>
 
 <details>
+<summary><b>Something not working?</b></summary>
+
+Something not working? When TaskNotes is missing, turned off or older than version 4, the sidebar says so and offers a button to fix it; *How it reads TaskNotes* below explains what it needs. For anything else, [open an issue](https://github.com/Rexxall/tasknotes-countdown/issues/new) with the plugin version, your Obsidian and TaskNotes versions, and the steps that make it happen.
+
+</details>
+
+<details>
 <summary><b>Every feature</b></summary>
 
 <picture>

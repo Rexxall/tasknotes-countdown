@@ -34,6 +34,13 @@
 </details>
 
 <details>
+<summary><b>遇到问题？</b></summary>
+
+遇到问题？没装 TaskNotes、TaskNotes 没启用或版本低于 4 时，侧栏会直接说明，并给出解决的按钮；它需要什么，见下面的“怎么读 TaskNotes 的数据”。其他问题请[提一个 issue](https://github.com/Rexxall/tasknotes-countdown/issues/new)，写上插件版本、Obsidian 和 TaskNotes 的版本，以及怎么操作会出现。
+
+</details>
+
+<details>
 <summary><b>全部功能</b></summary>
 
 <picture>

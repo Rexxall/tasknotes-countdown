@@ -34,6 +34,13 @@ Obsidian デスクトップ版の「設定 → 一般」でコマンドライン
 </details>
 
 <details>
+<summary><b>うまく動かないときは</b></summary>
+
+うまく動かないときは、まずサイドバーの表示を見てください。TaskNotes が入っていない、無効になっている、またはバージョン 4 より古い場合は、その旨と対処用のボタンが出ます。必要な条件は下の「TaskNotes の読み方」にあります。それ以外の問題は、プラグインのバージョン、Obsidian と TaskNotes のバージョン、再現手順を書いて [Issue を作成](https://github.com/Rexxall/tasknotes-countdown/issues/new)してください。
+
+</details>
+
+<details>
 <summary><b>すべての機能</b></summary>
 
 <picture>
