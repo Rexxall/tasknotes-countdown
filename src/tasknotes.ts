@@ -32,9 +32,10 @@ interface PluginRegistry {
 /** Finds the TaskNotes runtime API and checks it is version 1 with what we need. */
 export function access(app: App): Access {
 	const registry = (app as unknown as { plugins?: PluginRegistry }).plugins;
-	const api = registry?.getPlugin('tasknotes')?.api as TaskNotesApi | undefined;
-	if (!api) return registry?.manifests && !registry.manifests['tasknotes'] ? { state: 'missing' } : { state: 'off' };
-	if (api.apiVersion !== 1 || typeof api.hasCapability !== 'function') return { state: 'old' };
+	const plugin = registry?.getPlugin('tasknotes');
+	if (!plugin) return registry?.manifests && !registry.manifests['tasknotes'] ? { state: 'missing' } : { state: 'off' };
+	const api = plugin.api as TaskNotesApi | undefined;
+	if (!api || api.apiVersion !== 1 || typeof api.hasCapability !== 'function') return { state: 'old' };
 	return REQUIRED.every(c => api.hasCapability(c)) ? { state: 'ready', api } : { state: 'old' };
 }
 

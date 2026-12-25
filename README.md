@@ -36,7 +36,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 <details>
 <summary><b>Something not working?</b></summary>
 
-Something not working? When TaskNotes is missing, turned off or older than version 4, the sidebar says so and offers a button to fix it; *How it reads TaskNotes* below explains what it needs. For anything else, press **Report a problem** at the bottom of **Settings → TaskNotes Countdown**, or [open a bug report](https://github.com/Rexxall/tasknotes-countdown/issues/new?template=bug.yml) yourself. The button fills in the plugin, Obsidian, TaskNotes and system versions; add the steps that make it happen.
+Something not working? When TaskNotes is missing, turned off or older than version 4, the sidebar says so and offers a button to fix it; *How it reads TaskNotes* below explains what it needs. For anything else, press **Report a problem** at the bottom of **Settings → TaskNotes Countdown**, or [open a bug report](https://github.com/Rexxall/tasknotes-countdown/issues/new?template=bug.yml) yourself. The button fills in the plugin and Obsidian versions, the operating system name and the TaskNotes version (if installed). Add the steps to reproduce the problem.
 
 </details>
 
@@ -112,7 +112,7 @@ No network requests. Nothing leaves your vault. The plugin writes only three kin
 
 **Clipboard:** only written, never read, and only when you press share.
 
-**Report a problem** in settings opens GitHub's issue form in your browser with the four versions in the link. Nothing else goes in it.
+**Report a problem** in settings opens GitHub's issue form in your browser with only the plugin and Obsidian versions, the operating system name and the TaskNotes version (if installed) in the link.
 
 </details>
 

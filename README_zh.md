@@ -36,7 +36,7 @@
 <details>
 <summary><b>遇到问题？</b></summary>
 
-遇到问题？没装 TaskNotes、TaskNotes 没启用或版本低于 4 时，侧栏会直接说明，并给出解决的按钮；它需要什么，见下面的“怎么读 TaskNotes 的数据”。其他问题请点 **设置 → TaskNotes Countdown** 最下面的“报告问题”，或者自己[填问题表单](https://github.com/Rexxall/tasknotes-countdown/issues/new?template=bug.yml)。用按钮打开时，插件、Obsidian、TaskNotes 和系统的版本已经填好，再写上怎么操作会出现就行。
+遇到问题？没装 TaskNotes、TaskNotes 没启用或版本低于 4 时，侧栏会直接说明，并给出解决的按钮；它需要什么，见下面的“怎么读 TaskNotes 的数据”。其他问题请点 **设置 → TaskNotes Countdown** 最下面的“报告问题”，或者自己[填问题表单](https://github.com/Rexxall/tasknotes-countdown/issues/new?template=bug.yml)。点击按钮后，表单会自动填入插件和 Obsidian 的版本号、操作系统名称。如果已安装 TaskNotes，还会填入它的版本号。请补充复现步骤。
 
 </details>
 
@@ -112,7 +112,7 @@ tags: exam, deadline
 
 **剪贴板：** 只写不读，而且只在你点分享时写。
 
-设置里的“报告问题”会在浏览器里打开 GitHub 的问题表单，链接里只带这四个版本号，不带别的。
+设置里的“报告问题”会在浏览器里打开 GitHub 的问题表单，链接中仅包含插件和 Obsidian 的版本号、操作系统名称，以及 TaskNotes 的版本号（仅限已安装时）。
 
 </details>
 

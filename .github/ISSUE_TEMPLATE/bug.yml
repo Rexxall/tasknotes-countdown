@@ -1,60 +1,60 @@
-name: Bug report
-description: Something in TaskNotes Countdown does not work as expected. 报告问题
+name: Bug report / 报告问题 / 不具合の報告
+description: Report a problem with TaskNotes Countdown. 报告插件问题。プラグインの不具合を報告します。
 labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Please leave out real task contents and personal details. 请不要贴真实的任务内容和个人信息。
+      value: Please leave out real task contents and personal details. 请勿附上真实任务内容或个人信息。実際のタスクの内容や個人情報は載せないでください。
   - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce
-      description: What you did, step by step. 怎么操作会出现
+      label: Steps to reproduce / 复现步骤 / 再現手順
+      description: List the steps in order. 请按顺序写下操作步骤。行った操作を順番に書いてください。
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: What did you expect?
-      description: 期望的结果
+      label: Expected result / 预期结果 / 期待した結果
+      description: What did you expect to happen? 你希望看到什么结果？どのような動作を期待していましたか？
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: What happened instead?
-      description: A screenshot helps. 实际的结果；有截图最好
+      label: Actual result / 实际结果 / 実際の結果
+      description: What happened? A screenshot helps. 实际发生了什么？可附截图。実際の動作を教えてください。スクリーンショットがあると助かります。
     validations:
       required: true
   - type: input
     id: plugin-version
     attributes:
-      label: Plugin version
-      description: Settings → Community plugins → TaskNotes Countdown. 插件版本
+      label: Plugin version / 插件版本 / プラグインのバージョン
+      description: Settings → Community plugins → TaskNotes Countdown. 设置 → 第三方插件 → TaskNotes Countdown。設定 → コミュニティプラグイン → TaskNotes Countdown で確認できます。
       placeholder: "0.5.1"
     validations:
       required: true
   - type: input
     id: obsidian-version
     attributes:
-      label: Obsidian version
-      description: Settings → General. Obsidian 版本
+      label: Obsidian version / Obsidian 版本 / Obsidian のバージョン
+      description: Settings → General. 设置 → 常规。設定 → 一般で確認できます。
       placeholder: "1.13.0"
     validations:
       required: true
   - type: input
     id: tasknotes-version
     attributes:
-      label: TaskNotes version
-      description: Settings → Community plugins → TaskNotes. TaskNotes 版本
+      label: TaskNotes version / TaskNotes 版本 / TaskNotes のバージョン
+      description: If installed, see Settings → Community plugins → TaskNotes. 已安装时请查看设置 → 第三方插件 → TaskNotes。インストール済みの場合のみ、設定 → コミュニティプラグイン → TaskNotes でバージョンを確認して入力してください。
       placeholder: "4.0.0"
     validations:
-      required: true
+      required: false
   - type: input
     id: os
     attributes:
-      label: Operating system
-      description: 系统
+      label: Operating system / 操作系统 / OS
+      description: Which operating system do you use? 你使用的是什么操作系统？お使いの OS を教えてください。
       placeholder: macOS 26, Windows 11, Ubuntu 26.04, iOS 26
     validations:
       required: true

@@ -66,7 +66,7 @@ const T = {
 	settingsPlan: { en: 'Planning', zh: '排期', ja: '計画' },
 	settingsHelp: { en: 'Help', zh: '帮助', ja: 'ヘルプ' },
 	reportProblem: { en: 'Report a problem', zh: '报告问题', ja: '問題を報告' },
-	reportProblemDesc: { en: 'Opens the bug form on GitHub with the plugin, Obsidian, TaskNotes and system versions filled in. Nothing from your tasks is sent.', zh: '在 GitHub 打开问题表单，已填好插件、Obsidian、TaskNotes 和系统的版本。不会附上任何任务内容。', ja: 'GitHub の不具合報告フォームを開きます。プラグイン、Obsidian、TaskNotes、OS のバージョンは入力済みです。タスクの内容は送られません。' },
+	reportProblemDesc: { en: 'Opens the GitHub bug form with the plugin and Obsidian versions, the operating system name and the TaskNotes version (if installed) filled in. Nothing from your tasks is sent.', zh: '打开 GitHub 问题表单，自动填入插件和 Obsidian 的版本号、操作系统名称。如果已安装 TaskNotes，还会填入它的版本号。不会附上任何任务内容。', ja: 'GitHub の不具合報告フォームを開きます。プラグインと Obsidian のバージョン、OS 名が自動で入力されます。TaskNotes をインストールしている場合は、そのバージョンも入力されます。タスクの内容は送られません。' },
 	groupNoDate: { en: 'No date', zh: '无日期', ja: '日付なし' },
 	cmdSample: { en: 'Create sample tasks', zh: '创建示例任务', ja: 'サンプルタスクを作成' },
 	sampleTry: { en: 'Try it with sample tasks', zh: '用示例任务试试', ja: 'サンプルで試す' },

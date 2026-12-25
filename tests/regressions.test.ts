@@ -86,6 +86,30 @@ test('larger estimate deducts a step shared by two branches only once', () => {
 	assert.equal(plan.jobs.filter(j => j.title === 'S').length, 1);
 });
 
+test('Today deducts the full shared estimate but schedules only the time left', () => {
+	const { main } = arranged([
+		T('A', { due: '2026-12-07', timeEstimate: 240 }),
+		T('B', { projects: ['[[A]]'] }),
+		T('C', { projects: ['[[A]]'] }),
+		T('S', { projects: ['[[B]]', '[[C]]'], timeEstimate: 120,
+			timeEntries: [{ startTime: '2026-12-06T09:00:00', endTime: '2026-12-06T10:00:00' }] }),
+	], LARGER);
+	const plan = planToday(main, OPTS);
+	assert.equal(sum(plan), 180);
+	assert.equal(plan.need, 180);
+	assert.deepEqual(plan.jobs.map(j => [j.title, j.today, j.slack]), [['S', 60, 120], ['A', 120, 0]]);
+});
+
+test('a shared step tracked past its estimate still covers the time spent', () => {
+	const { main } = arranged([
+		T('A', { due: '2026-12-07', timeEstimate: 240 }),
+		T('B', { projects: ['[[A]]'] }),
+		T('C', { projects: ['[[A]]'] }),
+		T('S', { projects: ['[[B]]', '[[C]]'], timeEstimate: 120, totalTrackedTime: 150 }),
+	], LARGER);
+	assert.deepEqual(planToday(main, OPTS).jobs.map(j => [j.title, j.minutes]), [['A', 90]]);
+});
+
 test('larger estimate skips a nested deduction for a direct step', () => {
 	const { main } = arranged([
 		T('A', { due: '2026-12-20', timeEstimate: 240 }),

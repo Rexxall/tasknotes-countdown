@@ -31,6 +31,8 @@ export interface Step {
 	due: DueDate | null;
 	/** Whole days this step has been waiting, for waiting steps. */
 	waitingDays: number | null;
+	/** The part of a larger estimate this step covers, including time already tracked. */
+	coveredMinutes: number;
 	remainingMinutes: number;
 }
 
@@ -219,7 +221,8 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 			startBy = new Date(due.at.getFullYear(), due.at.getMonth(), due.at.getDate() - o.bufferDays - (workDays - 1));
 		}
 		const waiting = !done && isWaiting(t, o.waitingMarker);
-		const started = trackedMinutes(t, o.now) > 0 || (!!t.status && t.status.toLowerCase() !== o.defaultStatus.toLowerCase());
+		const tracked = trackedMinutes(t, o.now);
+		const started = tracked > 0 || (!!t.status && t.status.toLowerCase() !== o.defaultStatus.toLowerCase());
 		let state: StepState;
 		if (done) state = 'done';
 		else if (waiting) state = 'waiting';
@@ -227,7 +230,7 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 		else if (startBy && startBy.getTime() < today.getTime()) state = 'late';
 		else if (startBy && startBy.getTime() === today.getTime()) state = 'start-now';
 		else state = 'later';
-		return { path: t.path, title: t.title?.trim() || t.path.replace(/^.*\//, '').replace(/\.md$/i, ''), state, startBy, finishBy, due: done ? null : due, waitingDays: waiting ? waitingDaysOf(t, o.now) : null, remainingMinutes: remaining };
+		return { path: t.path, title: t.title?.trim() || t.path.replace(/^.*\//, '').replace(/\.md$/i, ''), state, startBy, finishBy, due: done ? null : due, waitingDays: waiting ? waitingDaysOf(t, o.now) : null, coveredMinutes: Math.max(estimateOf(t), tracked), remainingMinutes: remaining };
 	});
 
 	const order: Record<StepState, number> = { late: 0, 'start-now': 1, waiting: 2, started: 3, later: 4, done: 5 };
@@ -237,7 +240,7 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 	// with 7 h of estimated steps still has 8 h nobody has split out yet: the larger of the two counts.
 	// The steps cover their whole estimates (or the time tracked on them, if more), done or not, so time
 	// tracked on a step never comes back as unsplit work; time tracked on the deadline itself comes off it.
-	const covered = kids.reduce((n, t) => n + Math.max(estimateOf(t), trackedMinutes(t, o.now)), 0);
+	const covered = steps.reduce((n, s) => n + s.coveredMinutes, 0);
 	const unsplit = o.largerEstimate ? Math.max(0, estimateOf(parent) - covered - trackedMinutes(parent, o.now)) : 0;
 	const remaining = inSteps + unsplit;
 	const perDay = Math.ceil(remaining / daysLeft);

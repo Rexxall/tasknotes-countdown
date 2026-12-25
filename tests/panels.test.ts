@@ -100,6 +100,13 @@ test('9 closing the panel stops the two-second check for TaskNotes', async () =>
 	assert.equal(timers.calls, 0);
 });
 
+test('the sidebar asks to update a running TaskNotes without an API', async () => {
+	const { app, openSidebar } = await start({ tasknotes: 'off' });
+	Object.assign(app.plugins, { getPlugin: () => ({}) });
+	const { el } = await openSidebar();
+	assert.ok(texts(el).includes('TaskNotes needs an update'), texts(el).join(' | '));
+});
+
 test('9 the notice follows TaskNotes from not installed to installed but off', async () => {
 	const { openSidebar, world } = await start({ tasknotes: 'missing' });
 	const { el } = await openSidebar();

@@ -8,7 +8,7 @@ export interface FeedbackEnvironment {
 
 export const REPO = 'Rexxall/tasknotes-countdown';
 
-/** The new-issue address for the bug form. Only the four versions go in; nothing from tasks, notes or settings. */
+/** The new-issue address for the bug form. Only the versions and the operating system name go in; nothing from tasks, notes or settings. */
 export function feedbackUrl(repo: string, env: FeedbackEnvironment): string {
 	const params = new URLSearchParams({
 		template: 'bug.yml',

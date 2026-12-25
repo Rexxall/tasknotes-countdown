@@ -619,7 +619,7 @@ class CountdownSettingTab extends PluginSettingTab {
 		];
 	}
 
-	/** Opens GitHub's bug form in the browser. Only the four versions go into the link. */
+	/** Opens GitHub's bug form in the browser. Only the versions and OS name go into the link. */
 	private openReport(): void {
 		window.open(feedbackUrl(REPO, {
 			pluginVersion: this.plugin.manifest.version,

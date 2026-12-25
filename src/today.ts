@@ -90,7 +90,7 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	};
 	// A deadline reached again through a parent with an earlier date is planned again by that date.
 	const reached = new Map<string, Target>();
-	/** Plans a deadline's steps; returns the minutes it added through steps without an estimate of their own. */
+	/** Plans a deadline's steps and returns what they cover of a larger estimate above them. */
 	const visit = (item: CountdownItem, cap: Target | null, outerTitle?: string, covered?: Set<string>): number => {
 		if (item.done || item.waitingDays !== undefined) return 0;
 		// A date inherited from a parent says nothing here: the parent planning it gives the date.
@@ -113,13 +113,13 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 				added += m;
 				continue;
 			}
+			if (covered && !covered.has(step.path)) {
+				covered.add(step.path);
+				added += step.coveredMinutes;
+			}
 			if (step.remainingMinutes <= 0) continue;
 			const t = step.due ? combine(targetOf(step.due), own) : own;
 			add({ path: step.path, title: step.title, parentTitle: item.title, target: t, minutes: step.remainingMinutes });
-			if (!covered?.has(step.path)) {
-				covered?.add(step.path);
-				added += step.remainingMinutes;
-			}
 		}
 		// With the larger estimate on, work found below steps without estimates comes off the deadline's unsplit part.
 		const unsplit = plan ? Math.max(0, plan.unsplitMinutes - (plan.steps.length > 0 ? through : 0)) : 0;
