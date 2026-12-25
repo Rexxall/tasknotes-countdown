@@ -1,16 +1,51 @@
-// What an open panel shows as time passes, against the obsidian stub.
+// The nine fixes as an open panel shows them, against the obsidian stub.
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, timers } from './harness';
+import { day, start, timers, type FakeEl } from './harness';
 
 afterEach(() => timers.reset());
+const status = (el: FakeEl) => el.find('tcd-board-status').map(e => e.text);
 const inMinutes = (m: number) => {
 	const d = new Date(Date.now() + m * 60000);
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-/** It follows a deadline later the same day. */
+test('1 an open sidebar and base stop saying "on time" within the minute, and count on from there', async () => {
+	const due = inMinutes(60);
+	const { openSidebar, openBase } = await start({ tasks: [{ path: 'Form.md', title: 'Form', status: 'open', due, timeEstimate: 60 }] });
+	const { el } = await openSidebar();
+	const base = openBase([{ path: 'Form.md', fm: { due, status: 'open', title: 'Form' } }]);
+	assert.deepEqual(status(el), ['0 min spare']);
+	timers.advance(60000);
+	for (const panel of [el, base]) assert.match(panel.find('tcd-load-label')[0].text, /1 can no longer/);
+	timers.advance(50 * 60000);
+	for (const panel of [el, base]) assert.deepEqual(status(panel), ['51 min short']);
+});
+
+/** These two follow a deadline later the same day. */
 const crossesMidnight = (m: number) => new Date(Date.now() + m * 60000).getDate() !== new Date().getDate();
+
+test('1 the refresh is light: no redraw while nothing changes, and only the changed block is replaced', async () => {
+	if (crossesMidnight(230)) return;
+	const { openSidebar, plugin } = await start({ tasks: [
+		{ path: 'Form.md', title: 'Form', status: 'open', due: inMinutes(230), timeEstimate: 150 },
+		{ path: 'Trip.md', title: 'Trip', status: 'open', due: day(9) },
+	] });
+	const { el, view } = await openSidebar();
+	let redraws = 0;
+	const render = view.render.bind(view);
+	view.render = () => { redraws++; render(); };
+	const hero = el.find('tcd-hero')[0], list = el.find('tcd-section').at(-1)!, today = el.find('tcd-today')[0];
+	// 50 minutes until less than three hours are left. Only the hero's "3 hours" may change in between.
+	timers.advance(49 * 60000);
+	assert.ok(redraws <= 1, `${redraws} redraws in 49 minutes`);
+	timers.advance(5 * 60000);
+	assert.notEqual(el.find('tcd-today')[0], today, 'Today moved on');
+	assert.deepEqual(status(el), ['26 min spare']);
+	assert.equal(el.find('tcd-section').at(-1), list, 'the list was left alone');
+	assert.equal(plugin.index.loaded, true);
+	assert.ok(hero);
+});
 
 test('1 the hours on the nearest deadline count down in an open sidebar', async () => {
 	if (crossesMidnight(210)) return;
@@ -20,4 +55,21 @@ test('1 the hours on the nearest deadline count down in an open sidebar', async 
 	assert.equal(hours(), '3');
 	timers.advance(31 * 60000);
 	assert.equal(hours(), '2');
+});
+
+test('2 a row that waits for another says so', async () => {
+	const { openSidebar } = await start({ tasks: [
+		{ path: 'Send.md', title: 'Send', status: 'open', due: day(2), timeEstimate: 60, blockedBy: [{ uid: '[[Letter]]', reltype: 'FINISHTOSTART' }] },
+		{ path: 'Letter.md', title: 'Letter', status: 'open', due: day(2), contexts: ['waiting'] },
+	] });
+	const { el } = await openSidebar();
+	assert.ok(el.find('tcd-board-sub').some(e => e.text === 'After Letter'), el.textContent);
+});
+
+test('3 a base does not call a finished round of a recurring task overdue', async () => {
+	const due = day(-7);
+	const { openBase } = await start({ tasks: [{ path: 'R.md', title: 'Report', status: 'open', due, scheduled: day(3), recurrence: 'FREQ=WEEKLY', complete_instances: [due], timeEstimate: 60 }] });
+	const text = openBase([{ path: 'R.md', fm: { due, status: 'open', title: 'Report' } }]).textContent;
+	assert.doesNotMatch(text, /Overdue|late/);
+	assert.match(text, /3 days left/);
 });

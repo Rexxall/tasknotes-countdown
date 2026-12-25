@@ -1,5 +1,5 @@
 // Pure date logic. No Obsidian imports, so the tests can run in Node.
-import type { Plan } from './plan';
+import type { Blocker, Plan } from './plan';
 
 export const MS_HOUR = 60 * 60 * 1000;
 export const MS_DAY = 24 * MS_HOUR;
@@ -47,6 +47,8 @@ export interface CountdownItem {
 	dueFromParent?: boolean;
 	/** Listed deadlines whose projects link to this one: folded into its card, planned with it in Today. */
 	inner?: CountdownItem[];
+	/** Open tasks that must be finished before this one can start. */
+	waitsFor?: Blocker[];
 }
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;

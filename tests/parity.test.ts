@@ -1,5 +1,6 @@
 // Default settings must never plan less than 0.5.0 did: every piece of work 0.5.0 put in Today is still there,
-// with the same minutes. Scenarios are generated (fixed seed): deadlines, steps, nested deadlines, estimates,
+// with the same minutes. A step with its own estimate may give part of them to steps inside it that are due sooner
+// (0.5.0 did not show those at all): then the two together are the same minutes, or more. Scenarios are generated (fixed seed): deadlines, steps, nested deadlines, estimates,
 // tracked time, finished and waiting steps, all dated in the future without a time, one parent each.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -60,16 +61,19 @@ function jobs(tasks: TaskDetail[], v: 'old' | 'now'): Map<string, number> {
 
 test('parity: in 500 generated vaults, Today keeps every piece of work 0.5.0 planned, with the same minutes', () => {
 	const r = rng(20261211);
-	let compared = 0, extra = 0;
+	let compared = 0, extra = 0, split = 0;
 	for (let i = 0; i < 500; i++) {
 		const tasks = scenario(r);
 		const before = jobs(tasks, 'old'), after = jobs(tasks, 'now');
+		const inside = (path: string): string[] => tasks.filter(t => t.projects?.includes(`[[${path.slice(2, -3)}]]`)).flatMap(t => [t.path, ...inside(t.path)]);
 		for (const [path, minutes] of before) {
-			assert.equal(after.get(path), minutes, `vault ${i}, ${path}: 0.5.0 ${minutes} min, now ${after.get(path)}\n${JSON.stringify(tasks)}`);
+			const found = inside(path).filter(p => !before.has(p)).reduce((n, p) => n + (after.get(p) ?? 0), 0);
+			if (found > 0) split++;
+			assert.equal((after.get(path) ?? 0) + found, Math.max(minutes, found), `vault ${i}, ${path}: 0.5.0 ${minutes} min, now ${after.get(path)}\n${JSON.stringify(tasks)}`);
 			compared++;
 		}
 		for (const path of after.keys()) if (!before.has(path)) extra++;
 	}
-	console.log(`# parity: ${compared} jobs from 0.5.0 matched; ${extra} more found below steps without estimates`);
-	assert.ok(compared > 500);
+	console.log(`# parity: ${compared} jobs from 0.5.0 matched; ${extra} more found below them, ${split} steps shared their minutes with sooner ones inside`);
+	assert.ok(compared > 500 && compared - split > 500);
 });

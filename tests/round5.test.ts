@@ -69,11 +69,10 @@ test('R5 brute force: Today marks exactly as few jobs late as any order of work 
 			before += j.minutes;
 			assert.equal(j.slack, capUntil(j.finishBy, 180) - before, `case ${i}: ${j.title}`);
 		}
-		// Late work is listed by real due time; what is ahead of one: planned work finishing by its due time, and late work listed before it.
+		// Late work is listed by real due time and worked after the planned work: what is still undone at its due time, with the late work before it.
 		for (const [k, j] of lost.entries()) {
-			const ahead = live.filter(x => x.finishBy.getTime() <= j.due.getTime()).reduce((n, x) => n + x.minutes, 0)
-				+ lost.slice(0, k + 1).reduce((n, x) => n + x.minutes, 0);
-			assert.equal(j.slack, Math.min(-1, capUntil(j.due, 180) - ahead), `case ${i}: late ${j.title}`);
+			const left = Math.max(0, capUntil(j.due, 180) - before);
+			assert.equal(j.slack, Math.min(-1, left - lost.slice(0, k + 1).reduce((n, x) => n + x.minutes, 0)), `case ${i}: late ${j.title}`);
 		}
 		// The pace is always a real answer, and with buffers it never asks more than without them once that is over the hours.
 		const noBuffer = needAt(items, now, 0);

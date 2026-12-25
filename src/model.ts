@@ -1,6 +1,7 @@
 import type { App } from 'obsidian';
-import { basename, countdown, dayDiff, isDone, matchesTags, parseDue, type CountdownItem } from './core';
-import { elapsedFraction, estimateOf, finishOffset, isWaiting, linkTarget, nestedPaths, planFor, trackedToday, waitingDaysOf, type PlanOptions, type Resolver, type TaskDetail } from './plan';
+import { basename, countdown, dayDiff, isDone, matchesTags, parseDue, type CountdownItem, type DueDate } from './core';
+import { currentRound, elapsedFraction, estimateOf, finishOffset, isBetweenRounds, isWaiting, linkTarget, paceFor, planFor, trackedToday, waitingDaysOf, type Blocker, type PlanOptions, type Resolver, type TaskDetail } from './plan';
+import { gatherWork } from './today';
 
 /**
  * One read of TaskNotes' tasks, shared by every view. Rebuilt after TaskNotes reports a change,
@@ -13,30 +14,77 @@ export class TaskIndex {
 	private children = new Map<string, TaskDetail[]>();
 	private parentOf = new Map<string, string>();
 	private parentsOf = new Map<string, string[]>();
+	/** Repeating tasks whose due date belongs to a finished round: the date in the note. */
+	private dueInNote = new Map<string, DueDate>();
 
 	constructor(private app: App) {}
 
 	readonly resolve: Resolver = (link, from) => this.app.metadataCache.getFirstLinkpathDest(link, from)?.path ?? (this.byPath.has(link) ? link : null);
 
 	set(tasks: TaskDetail[]): void {
-		this.tasks = tasks;
-		this.byPath = new Map(tasks.map(t => [t.path, t]));
+		this.dueInNote.clear();
+		this.tasks = tasks.map(t => {
+			const round = currentRound(t);
+			if (round !== t) this.dueInNote.set(t.path, parseDue(t.due)!);
+			return round;
+		});
+		this.byPath = new Map(this.tasks.map(t => [t.path, t]));
 		this.children.clear();
 		this.parentOf.clear();
 		this.parentsOf.clear();
-		for (const t of tasks) {
+		for (const t of this.tasks) {
 			const parents: string[] = [];
 			for (const p of t.projects ?? []) {
 				const parent = this.resolve(linkTarget(p), t.path);
-				if (!parent || parent === t.path || !this.byPath.has(parent) || parents.includes(parent)) continue;
-				parents.push(parent);
+				if (parent && parent !== t.path && this.byPath.has(parent) && !parents.includes(parent)) parents.push(parent);
+			}
+			if (parents.length) this.parentsOf.set(t.path, parents);
+		}
+		// Tasks that link to each other in a circle are nobody's step: folding each into the other would hide them all.
+		const circular: Array<[string, string]> = [];
+		for (const [path, parents] of this.parentsOf) for (const p of parents) if (this.isAbove(path, p)) circular.push([path, p]);
+		for (const [path, parent] of circular) this.parentsOf.set(path, this.parentsOf.get(path)!.filter(p => p !== parent));
+		for (const t of this.tasks) {
+			for (const parent of this.parents(t.path)) {
 				if (!this.children.has(parent)) this.children.set(parent, []);
 				this.children.get(parent)!.push(t);
 				if (!this.parentOf.has(t.path)) this.parentOf.set(t.path, parent);
 			}
-			if (parents.length) this.parentsOf.set(t.path, parents);
 		}
 		this.loaded = true;
+	}
+
+	/** Is `path` a parent of `from`, at any depth? */
+	private isAbove(path: string, from: string): boolean {
+		const seen = new Set<string>();
+		const stack = [from];
+		while (stack.length) {
+			const p = stack.pop()!;
+			if (p === path) return true;
+			if (seen.has(p)) continue;
+			seen.add(p);
+			stack.push(...this.parents(p));
+		}
+		return false;
+	}
+
+	/** The date to count down to for a note whose own date reads `inNote`: another one only for a repeating task whose finished round it names. */
+	dueNow(path: string, inNote: DueDate): DueDate | null {
+		const stale = this.dueInNote.get(path);
+		return stale && stale.at.getTime() === inNote.at.getTime() ? parseDue(this.get(path)?.due) : inNote;
+	}
+
+	/** Open tasks this one can only start after. A repeating task holds nothing up between rounds. */
+	blockers(path: string, completed: readonly string[], now: Date): Blocker[] | undefined {
+		const out: Blocker[] = [];
+		for (const d of this.byPath.get(path)?.blockedBy ?? []) {
+			if (typeof d !== 'string' && d.reltype && d.reltype.toUpperCase() !== 'FINISHTOSTART') continue;
+			const link = linkTarget(typeof d === 'string' ? d : d.uid ?? '');
+			const t = this.byPath.get(this.resolve(link, path) ?? `${link}.md`);
+			if (!t || t.path === path || t.archived || isDone(t.status, completed) || isBetweenRounds(t, now) || out.some(b => b.path === t.path)) continue;
+			out.push({ path: t.path, title: t.title?.trim() || basename(t.path) });
+		}
+		return out.length ? out : undefined;
 	}
 
 	/** Paths of the tasks this one names in its projects (its parents), in the index. */
@@ -79,7 +127,9 @@ export function arrange(items: CountdownItem[], index: TaskIndex, plan: PlanOpti
 		if (item.done) item.finishedEarly = finishOffset(task);
 		else {
 			const subtasks = index.subtasks(item.path);
-			item.plan = planFor(task, subtasks, plan);
+			item.plan = planFor(task, subtasks, plan, item.due);
+			for (const st of item.plan?.steps ?? []) if (st.state !== 'done') st.waitsFor = index.blockers(st.path, plan.completed, plan.now);
+			item.waitsFor = index.blockers(item.path, plan.completed, plan.now);
 			item.estimated = estimated(task);
 			item.ownEstimate = estimateOf(task) > 0;
 			item.elapsed = elapsedFraction(task, plan.now);
@@ -90,15 +140,25 @@ export function arrange(items: CountdownItem[], index: TaskIndex, plan: PlanOpti
 			if (parent) item.parentTitle = parent.title?.trim() || basename(parent.path);
 		}
 	}
-	const nested = nestedPaths(new Set(items.map(i => i.path)), index.tasks, index.resolve);
 	// A listed deadline inside another listed deadline: Today plans it with its parent, steps and all.
 	const byPath = new Map(items.map(i => [i.path, i]));
+	const nested = new Set<string>();
 	for (const item of items) item.inner = undefined;
 	for (const item of items) {
 		for (const p of index.parents(item.path)) {
 			const parent = byPath.get(p);
-			if (parent) (parent.inner ??= []).push(item);
+			if (!parent) continue;
+			(parent.inner ??= []).push(item);
+			nested.add(item.path);
 		}
+	}
+	// The card counts the work Today finds below a deadline's steps too, so both give the same hours.
+	for (const item of items) {
+		// Only a listed step with steps of its own can hold more than the card has counted already.
+		if (item.done || !item.plan || item.waitingDays !== undefined || !item.inner?.some(i => i.plan?.steps.length)) continue;
+		const waiting = item.plan.steps.reduce((n, st) => n + (st.state === 'waiting' ? st.remainingMinutes : 0), 0);
+		const left = [...gatherWork([item], plan).work.values()].reduce((n, w) => n + w.minutes, waiting);
+		item.plan = { ...item.plan, remainingMinutes: left, ...paceFor(left, item.due, plan) };
 	}
 	const extra = new Map<string, CountdownItem>();
 	for (const item of items) {

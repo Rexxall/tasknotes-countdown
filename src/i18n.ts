@@ -245,6 +245,13 @@ export class Strings {
 		return lang === 'zh' ? `余 ${d}` : lang === 'ja' ? `余裕${d}` : `${d} spare`;
 	}
 
+	/** Work that cannot start yet: "After Draft" / "先等：Draft" / "Draft の後". */
+	after(titles: readonly string[]): string {
+		const { lang } = this;
+		const list = titles.join(lang === 'en' ? ', ' : '、');
+		return lang === 'zh' ? `先等：${list}` : lang === 'ja' ? `${list} の後` : `After ${list}`;
+	}
+
 	/** Deadlines with no estimate anywhere, so not in the sums: "2 deadlines without an estimate are not counted". */
 	unestimated(n: number): string {
 		if (this.lang === 'zh') return `另有 ${n} 个截止项没估时，未计入`;
@@ -277,6 +284,8 @@ export class Strings {
 
 	step(step: Step, now: Date): string {
 		const { lang } = this;
+		// A step that waits for another one cannot be started, whatever its latest start day says.
+		if (step.waitsFor?.length && (step.state === 'late' || step.state === 'start-now' || step.state === 'later')) return this.after(step.waitsFor.map(b => b.title));
 		switch (step.state) {
 			case 'done': return this.t('done');
 			case 'waiting': return this.waiting(step.waitingDays);

@@ -1,7 +1,7 @@
 import { ItemView, Keymap, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { parseTagList, pickHero } from './core';
 import { redrawInto, renderEmpty, renderHero, renderSections, renderToday, type RenderOptions, type Section } from './render';
-import { deadlineRoots, recentlyFinished } from './model';
+import { recentlyFinished } from './model';
 import { access } from './tasknotes';
 import type { Strings } from './i18n';
 import type TaskNotesCountdown from './main';
@@ -72,7 +72,7 @@ export class CountdownSidebar extends ItemView {
 	private draw(body: HTMLElement, strings: Strings): void {
 		const now = new Date();
 		const tags = parseTagList(this.plugin.settings.tags);
-		const { main, waiting } = this.plugin.upcoming(now, tags);
+		const { main, waiting, options } = this.plugin.upcoming(now, tags);
 		const items = main.slice(0, this.plugin.settings.limit);
 		this.fig?.setText(`FIG. TNC · ${String(main.length).padStart(2, '0')}`);
 		const finished = recentlyFinished(this.plugin.index, { now, completed: this.plugin.completed(), tags, days: 3 });
@@ -83,7 +83,7 @@ export class CountdownSidebar extends ItemView {
 		}
 		const o: RenderOptions = { strings, now, open: (path, evt) => void this.app.workspace.openLinkText(path, '', Keymap.isModEvent(evt)) };
 		// Today first: it plans across every deadline, not only the ones that fit the list. Waiting steps are its chase rows.
-		const today = this.plugin.today(main, now, deadlineRoots(this.plugin.index, { tags, now, completed: this.plugin.completed() }));
+		const today = this.plugin.today(main, options);
 		const shown = renderToday(body, today, waiting, o);
 		const boarded = shown !== null;
 		const hero = pickHero(items);

@@ -3,7 +3,7 @@ import type { CountdownBasesView } from './bases-view';
 import { VIEW_TYPE, createBasesView, viewOptions } from './bases-view';
 import { countdownBase, isDone, nextTurn, parseBlock, parseDue, parseTagList, taskFilter } from './core';
 import { Strings, langFrom } from './i18n';
-import { TaskIndex, arrange, minutesWorkedToday, sidebarItems, type Arranged } from './model';
+import { TaskIndex, arrange, minutesWorkedToday, deadlineRoots, sidebarItems, type Arranged } from './model';
 import { hasRunningTimer, type PlanOptions } from './plan';
 import { redrawInto, renderEmpty, renderSections } from './render';
 import { planToday, type TodayPlan } from './today';
@@ -57,7 +57,7 @@ export default class TaskNotesCountdown extends Plugin {
 	private wakeTimer: number | null = null;
 	private wakeAtMs = Infinity;
 	/** The arranged list, worked out once per redraw for every panel and the status bar. */
-	private pass: Map<string, Arranged> | null = null;
+	private pass: Map<string, Arranged & { options: PlanOptions }> | null = null;
 
 	// Startup stays light: settings and registrations. Tasks are read once TaskNotes is ready.
 	async onload(): Promise<void> {
@@ -212,17 +212,9 @@ export default class TaskNotesCountdown extends Plugin {
 		setting.openTabById('community-plugins');
 	}
 
-	/**
-	 * Today across every listed deadline: what to work on first and which deadline will not fit.
-	 * `roots`: the deadlines in view, done or not; time tracked on them and their steps today is already spent.
-	 */
-	today(main: CountdownItem[], now: Date, roots: Iterable<string> = main.map(i => i.path)): TodayPlan {
-		const plan = planToday(main, {
-			now,
-			minutesPerDay: Math.max(15, Math.round(this.settings.hoursPerDay * 60)),
-			bufferDays: Math.max(0, this.settings.bufferDays),
-			workedToday: minutesWorkedToday(this.index, roots, now),
-		});
+	/** Today across every listed deadline: what to work on first and which deadline will not fit. `o`: the options the cards were planned with. */
+	today(main: CountdownItem[], o: PlanOptions): TodayPlan {
+		const plan = planToday(main, o);
 		this.wakeAt(plan.nextChange);
 		return plan;
 	}
@@ -334,7 +326,8 @@ export default class TaskNotesCountdown extends Plugin {
 		return typeof mapping?.archiveTag === 'string' ? mapping.archiveTag : 'archived';
 	}
 
-	planOptions(now: Date): PlanOptions {
+	/** `roots`: the deadlines in view, done or not; time tracked on them and their steps today is already spent. */
+	planOptions(now: Date, roots: Iterable<string>): PlanOptions {
 		const found = access(this.app);
 		const snapshot = settingsSnapshot(found.state === 'ready' ? found.api : null);
 		const def = snapshot?.defaultTaskStatus;
@@ -346,16 +339,18 @@ export default class TaskNotesCountdown extends Plugin {
 			defaultStatus: typeof def === 'string' && def ? def : 'open',
 			waitingMarker: this.settings.waitingMarker,
 			largerEstimate: this.settings.largerEstimate,
+			workedToday: this.index.loaded ? minutesWorkedToday(this.index, roots, now) : 0,
 		};
 	}
 
 	/** What the sidebar, the status bar and note blocks show. */
-	upcoming(now: Date, tags = parseTagList(this.settings.tags)): Arranged {
+	upcoming(now: Date, tags = parseTagList(this.settings.tags)): Arranged & { options: PlanOptions } {
 		const key = tags.join(',');
 		const known = this.pass?.get(key);
 		if (known) return known;
 		const items = sidebarItems(this.index, { now, urgentDays: this.settings.urgentDays, completed: this.completed(), tags });
-		const out = arrange(items, this.index, this.planOptions(now), this.settings.urgentDays);
+		const options = this.planOptions(now, deadlineRoots(this.index, { tags, now, completed: this.completed() }));
+		const out = { ...arrange(items, this.index, options, this.settings.urgentDays), options };
 		this.pass?.set(key, out);
 		return out;
 	}

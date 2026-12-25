@@ -177,12 +177,14 @@ export function renderToday(parent: HTMLElement, plan: TodayPlan, waiting: Count
 		const late = job.slack < 0;
 		shown.add(job.path);
 		const row = group.createDiv({ cls: ['tcd-board-row', job.today > 0 ? 'is-now' : '', late ? 'is-late' : ''].filter(Boolean) });
-		boardLink(row, job.path, s.todayRow(job.title, job.today, job.slack, s.shortDate(finishDay(job), o.now), job.overdue), o);
+		// No time today because something else comes first: say what.
+		const after = job.today === 0 && job.waitsFor ? s.after(job.waitsFor) : '';
+		boardLink(row, job.path, [s.todayRow(job.title, job.today, job.slack, s.shortDate(finishDay(job), o.now), job.overdue), after].filter(Boolean).join(', '), o);
 		// No time today: the tile names the day it should be done by, so a row in Today never reads "Later".
 		row.createSpan({ cls: 'tcd-flap ap-num', text: job.today > 0 ? s.flap(job.today) : s.flapDay(finishDay(job), o.now), attr: { 'aria-hidden': 'true' } });
 		const main = row.createDiv({ cls: 'tcd-board-main' });
 		main.createDiv({ cls: 'tcd-board-title', text: job.title });
-		const sub = job.parentTitle ?? (job.unsplit ? s.t('unsplit') : '');
+		const sub = [job.parentTitle ?? (job.unsplit ? s.t('unsplit') : ''), after].filter(Boolean).join(' · ');
 		if (sub) main.createDiv({ cls: 'tcd-board-sub', text: sub });
 		row.createSpan({ cls: 'tcd-board-status ap-num', text: job.overdue ? s.t('overdue') : s.slack(job.slack) });
 	}

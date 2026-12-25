@@ -1,6 +1,7 @@
 // "Can I make it?" — the part a plain countdown cannot do, because it needs TaskNotes'
 // subtasks, time estimates, tracked time and statuses. Pure logic, no Obsidian imports.
 import { dayDiff, isDone, parseDue, type DueDate, type TaskLike } from './core';
+import { DAY_MINUTES, dueMoment, fewestPerDay, minutesIn, spanUntil } from './hours';
 
 export interface PlanOptions {
 	now: Date;
@@ -15,9 +16,17 @@ export interface PlanOptions {
 	waitingMarker: string;
 	/** Count the deadline's own estimate when it is larger than its steps' estimates together. Off by default. */
 	largerEstimate?: boolean;
+	/** Minutes already tracked today on the listed deadlines and their steps: they come off today's hours. */
+	workedToday?: number;
 }
 
 export type StepState = 'done' | 'waiting' | 'started' | 'start-now' | 'late' | 'later';
+
+/** An open task that has to be finished first. */
+export interface Blocker {
+	path: string;
+	title: string;
+}
 
 export interface Step {
 	path: string;
@@ -34,6 +43,8 @@ export interface Step {
 	/** The part of a larger estimate this step covers, including time already tracked. */
 	coveredMinutes: number;
 	remainingMinutes: number;
+	/** Open tasks that must be finished before this step can start. Set from TaskNotes' dependencies. */
+	waitsFor?: Blocker[];
 }
 
 export interface Plan {
@@ -47,7 +58,9 @@ export interface Plan {
 	remainingMinutes: number;
 	/** With `largerEstimate`: the deadline's own estimate beyond what its steps cover, work not split into steps yet. */
 	unsplitMinutes: number;
-	/** remainingMinutes spread over the days left (today counts as one day). */
+	/** The same before it is cut off at 0: negative when the steps cover more than the estimate. */
+	unsplitExact?: number;
+	/** Fewest minutes a day that finish remainingMinutes by the due moment, by the same count as Today. */
 	minutesPerDay: number;
 	/** More work a day than the user said they can give. */
 	tight: boolean;
@@ -63,6 +76,12 @@ export interface TaskDetail extends TaskLike {
 	dateModified?: string;
 	scheduled?: string;
 	completedDate?: string;
+	/** What must happen first: TaskNotes' dependencies. */
+	blockedBy?: ReadonlyArray<string | { uid: string; reltype?: string }>;
+	/** An RRULE on repeating tasks. Finishing a round adds its date to `complete_instances` and moves `scheduled` on. */
+	recurrence?: unknown;
+	complete_instances?: string[];
+	skipped_instances?: string[];
 }
 
 /** "[[Folder/Note|alias]]", "[alias](Folder/Note.md)" or a bare name → the link target without alias or heading. */
@@ -90,6 +109,8 @@ export function subtasksOf(parentPath: string, tasks: readonly TaskDetail[], res
  */
 export function trackedMinutes(t: TaskDetail, now?: Date): number {
 	const running = now ? runningMinutes(t, now) : 0;
+	const round = roundMinutes(t);
+	if (round !== null) return Math.round(round + running);
 	if (typeof t.totalTrackedTime === 'number' && t.totalTrackedTime > 0) return Math.round(t.totalTrackedTime + running);
 	let sum = 0;
 	for (const e of t.timeEntries ?? []) {
@@ -98,6 +119,69 @@ export function trackedMinutes(t: TaskDetail, now?: Date): number {
 		else if (e.startTime && e.endTime) sum += Math.max(0, (Date.parse(e.endTime) - Date.parse(e.startTime)) / 60000);
 	}
 	return Math.round(sum + running);
+}
+
+/** Dates of a repeating task's finished and skipped rounds, oldest first. Empty for any other task. */
+function closedRounds(t: TaskDetail): string[] {
+	if (!t.recurrence) return [];
+	return [...(t.complete_instances ?? []), ...(t.skipped_instances ?? [])].filter(d => parseDue(d)).map(d => d.slice(0, 10)).sort();
+}
+
+/** A repeating task whose last round is finished and whose next one is for another day. */
+export function isBetweenRounds(t: TaskDetail, now: Date): boolean {
+	const next = parseDue(t.scheduled);
+	return closedRounds(t).length > 0 && (!next || dayDiff(now, next.at) > 0);
+}
+
+/** When a repeating task's current round began: the end of the day of its last finished one. -Infinity for any other task. */
+function roundStart(t: TaskDetail): number {
+	const last = parseDue(closedRounds(t).pop());
+	return last ? dueMoment(last).getTime() : -Infinity;
+}
+
+const roundCache = new WeakMap<TaskDetail, number | null>();
+
+/**
+ * Finished entries of a repeating task's current round: the time tracked after the day of its last finished one.
+ * TaskNotes' total adds up every round since the task was made. Null when the total is the right figure.
+ */
+function roundMinutes(t: TaskDetail): number | null {
+	if (!t.recurrence) return null;
+	const known = roundCache.get(t);
+	if (known !== undefined) return known;
+	const from = roundStart(t);
+	let sum: number | null = null;
+	if (from > -Infinity) {
+		sum = 0;
+		for (const e of t.timeEntries ?? []) {
+			if (!e.startTime || !e.endTime) continue;
+			const start = Math.max(from, Date.parse(e.startTime)), end = Date.parse(e.endTime);
+			if (end > start) sum += (end - start) / 60000;
+		}
+	}
+	roundCache.set(t, sum);
+	return sum;
+}
+
+/**
+ * A repeating task as it stands now. TaskNotes moves `scheduled` to the next round when one is finished but
+ * by default leaves `due` where it was, so a due date before `scheduled` belongs to a round already behind:
+ * the current one is due as many days after its scheduled day as that one was. With no round left there is
+ * nothing due. Any other task comes back as it is.
+ */
+export function currentRound(t: TaskDetail): TaskDetail {
+	const due = parseDue(t.due), scheduled = parseDue(t.scheduled);
+	const closed = closedRounds(t);
+	if (!due || !scheduled || closed.length === 0) return t;
+	const dueDay = ymd(due.at), scheduledDay = ymd(scheduled.at);
+	// `scheduled` only stays on a finished round when the series has no next one.
+	if (closed.includes(scheduledDay) && dueDay <= closed[closed.length - 1]) return { ...t, due: undefined };
+	// On the same day only the times can tell: due before it even starts is the round before.
+	const before = dueDay < scheduledDay || (dueDay === scheduledDay && due.hasTime && scheduled.hasTime && due.at.getTime() < scheduled.at.getTime());
+	if (!before) return t;
+	const round = parseDue(closed.filter(d => d <= dueDay).pop());
+	const next = new Date(scheduled.at.getFullYear(), scheduled.at.getMonth(), scheduled.at.getDate() + (round ? dayDiff(round.at, due.at) : 0));
+	return { ...t, due: ymd(next) + (due.hasTime ? `T${String(due.at.getHours()).padStart(2, '0')}:${String(due.at.getMinutes()).padStart(2, '0')}` : '') };
 }
 
 type Entry = NonNullable<TaskDetail['timeEntries']>[number];
@@ -124,8 +208,8 @@ function runningStarts(t: TaskDetail): number[] {
 	return starts;
 }
 
-/** Minutes of running timers up to now, from `from` on when given. */
-function runningMinutes(t: TaskDetail, now: Date, from = -Infinity): number {
+/** Minutes of running timers up to now, from `from` on (the start of a repeating task's round when not given). */
+function runningMinutes(t: TaskDetail, now: Date, from = roundStart(t)): number {
 	return runningStarts(t).reduce((n, start) => n + Math.max(0, now.getTime() - Math.max(start, from)) / 60000, 0);
 }
 
@@ -192,21 +276,29 @@ export function waitingDaysOf(t: TaskDetail, now: Date): number | null {
 	return since ? Math.max(0, dayDiff(since.at, now)) : null;
 }
 
+/** Fewest minutes a day that finish `remaining` by `due`, and whether that is more than there is. */
+export function paceFor(remaining: number, due: DueDate | null, o: Pick<PlanOptions, 'now' | 'minutesPerDay' | 'workedToday'>): Pick<Plan, 'minutesPerDay' | 'tight'> {
+	const span = due ? spanUntil(dueMoment(due), o.now) : null;
+	// No date, or already past: all of it is for today.
+	if (!span || span.past) return { minutesPerDay: remaining, tight: remaining > o.minutesPerDay };
+	if (minutesIn(span, DAY_MINUTES, o.workedToday) < remaining) return { minutesPerDay: remaining, tight: true };
+	const perDay = fewestPerDay(m => minutesIn(span, m, o.workedToday) >= remaining);
+	return { minutesPerDay: perDay, tight: perDay > o.minutesPerDay };
+}
+
 /**
- * The plan under one deadline. Each open step gets a latest start day: its own due date
+ * The plan under one deadline. `due`: the date it is counted down to, when that is not the task's own. Each open step gets a latest start day: its own due date
  * (or the parent's) minus the buffer, minus the days its remaining work needs at minutesPerDay.
  */
-export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: PlanOptions): Plan | null {
-	const parentDue = parseDue(parent.due);
+export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: PlanOptions, due?: DueDate): Plan | null {
+	const parentDue = due ?? parseDue(parent.due);
 	const kids = subtasks.filter(t => !t.archived);
 	const today = startOfDay(o.now);
-	const daysLeft = parentDue ? Math.max(1, dayDiff(o.now, parentDue.at) + (parentDue.hasTime ? 0 : 1)) : 1;
 
 	if (kids.length === 0) {
 		const remaining = remainingOf(parent, o.now);
 		if (remaining === 0) return null;
-		const perDay = Math.ceil(remaining / daysLeft);
-		return { steps: [], doneSteps: 0, openSteps: 0, remainingMinutes: remaining, unsplitMinutes: remaining, minutesPerDay: perDay, tight: perDay > o.minutesPerDay };
+		return { steps: [], doneSteps: 0, openSteps: 0, remainingMinutes: remaining, unsplitMinutes: remaining, ...paceFor(remaining, parentDue, o) };
 	}
 
 	const steps: Step[] = kids.map(t => {
@@ -241,31 +333,18 @@ export function planFor(parent: TaskDetail, subtasks: readonly TaskDetail[], o: 
 	// The steps cover their whole estimates (or the time tracked on them, if more), done or not, so time
 	// tracked on a step never comes back as unsplit work; time tracked on the deadline itself comes off it.
 	const covered = steps.reduce((n, s) => n + s.coveredMinutes, 0);
-	const unsplit = o.largerEstimate ? Math.max(0, estimateOf(parent) - covered - trackedMinutes(parent, o.now)) : 0;
+	const exact = o.largerEstimate && estimateOf(parent) > 0 ? estimateOf(parent) - covered - trackedMinutes(parent, o.now) : 0;
+	const unsplit = Math.max(0, exact);
 	const remaining = inSteps + unsplit;
-	const perDay = Math.ceil(remaining / daysLeft);
 	return {
 		steps,
 		doneSteps: steps.filter(s => s.state === 'done').length,
 		openSteps: steps.filter(s => s.state !== 'done').length,
 		remainingMinutes: remaining,
 		unsplitMinutes: unsplit,
-		minutesPerDay: perDay,
-		tight: remaining > 0 && perDay > o.minutesPerDay,
+		unsplitExact: exact,
+		...paceFor(remaining, parentDue, o),
 	};
-}
-
-/** Paths of tasks whose parent is also in the list: they show inside the parent's card, not as rows of their own. */
-export function nestedPaths(paths: ReadonlySet<string>, tasks: readonly TaskDetail[], resolve: Resolver): Set<string> {
-	const out = new Set<string>();
-	for (const t of tasks) {
-		if (!paths.has(t.path)) continue;
-		if ((t.projects ?? []).some(p => {
-			const parent = resolve(linkTarget(p), t.path);
-			return !!parent && parent !== t.path && paths.has(parent);
-		})) out.add(t.path);
-	}
-	return out;
 }
 
 function startOfDay(d: Date): Date {

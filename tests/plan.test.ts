@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseBlock } from '../src/core';
 import { Strings } from '../src/i18n';
-import { isWaiting, linkTarget, nestedPaths, planFor, subtasksOf, trackedMinutes, type PlanOptions, type TaskDetail } from '../src/plan';
+import { isWaiting, linkTarget, planFor, subtasksOf, trackedMinutes, type PlanOptions, type TaskDetail } from '../src/plan';
 
 const NOW = new Date(2026, 10, 6, 10, 0); // Fri 6 Nov 2026
 const OPTS: PlanOptions = { now: NOW, minutesPerDay: 120, bufferDays: 1, completed: ['done'], defaultStatus: 'open', waitingMarker: 'waiting' };
@@ -68,12 +68,6 @@ test('no subtasks and no estimate: no plan; an estimate alone gives a pace', () 
 	const solo = planFor({ ...parent, timeEstimate: 300, totalTrackedTime: 60 }, [], OPTS)!;
 	assert.equal(solo.remainingMinutes, 240);
 	assert.equal(solo.openSteps, 0);
-});
-
-test('subtasks fold into a parent that is listed too', () => {
-	const tasks = [parent, kid('Essay', {}), kid('Upload', {})];
-	assert.deepEqual([...nestedPaths(new Set([parent.path, 'Tasks/Essay.md']), tasks, resolve)], ['Tasks/Essay.md']);
-	assert.equal(nestedPaths(new Set(['Tasks/Essay.md']), tasks, resolve).size, 0);
 });
 
 test('pace text in three languages', () => {
