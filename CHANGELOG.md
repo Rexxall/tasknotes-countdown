@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.2
+
+- **A step shared by two branches of a deadline is counted once** with *Count the deadline’s own estimate if larger* on. Its whole estimate comes off the deadline, only the time left is planned, and ticking it off no longer adds hours back.
+- **Report a problem** in settings opens the bug form on GitHub with the versions of the plugin, Obsidian and TaskNotes and the name of your system filled in. Nothing from your tasks is sent.
+- When a running TaskNotes is too old, the sidebar asks you to update it.
+
 ## 0.5.1
 
 - **Today plans to the hour.** Work is ordered by its due time, not only its due day, so a deadline at 10:00 comes before one at 18:00 the same day even when the later one is shorter. Open panels redraw on their own at the next moment the picture changes by the clock alone (a due time, the end of a buffer, the last minute work still fits, midnight), and once a minute while a timer runs; nothing polls faster.

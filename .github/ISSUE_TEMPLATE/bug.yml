@@ -31,7 +31,7 @@ body:
     attributes:
       label: Plugin version / 插件版本 / プラグインのバージョン
       description: Settings → Community plugins → TaskNotes Countdown. 设置 → 第三方插件 → TaskNotes Countdown。設定 → コミュニティプラグイン → TaskNotes Countdown で確認できます。
-      placeholder: "0.5.1"
+      placeholder: "0.5.2"
     validations:
       required: true
   - type: input
