@@ -126,6 +126,21 @@ function link(el: HTMLElement, item: CountdownItem, o: RenderOptions, prefix = '
 	});
 }
 
+/**
+ * Draws a panel aside and puts in only the blocks that came out different, so a redraw by the clock leaves
+ * the rest of the panel, its scroll position and its focus alone.
+ */
+export function redrawInto(parent: HTMLElement, draw: (to: HTMLElement) => void): void {
+	const fresh = createDiv();
+	draw(fresh);
+	const next = Array.from(fresh.children), old = Array.from(parent.children);
+	next.forEach((el, i) => {
+		if (i >= old.length) parent.appendChild(el);
+		else if (!old[i].isEqualNode(el)) old[i].replaceWith(el);
+	});
+	for (const el of old.slice(next.length)) el.remove();
+}
+
 export function renderEmpty(parent: HTMLElement, icon: string, title: string, text: string): HTMLElement {
 	const empty = parent.createDiv({ cls: 'ap-empty tcd-empty' });
 	setIcon(empty.createDiv({ cls: 'tcd-empty-icon' }), icon);

@@ -1,7 +1,7 @@
 import { BasesView, Keymap, type BasesAllOptions, type BasesEntry, type BasesPropertyId, type BasesViewConfig, type QueryController } from 'obsidian';
-import { compareItems, countdown, groupByBand, isDone, parseDue, pickHero, type CountdownItem } from './core';
+import { compareItems, countdown, groupByBand, isDone, nextTurn, parseDue, pickHero, type CountdownItem } from './core';
 import { arrange } from './model';
-import { renderEmpty, renderHero, renderSections, renderToday, type Section } from './render';
+import { redrawInto, renderEmpty, renderHero, renderSections, renderToday, type Section } from './render';
 import type TaskNotesCountdown from './main';
 
 export const VIEW_TYPE = 'tasknotes-countdown';
@@ -51,7 +51,10 @@ export class CountdownBasesView extends BasesView {
 	}
 
 	onDataUpdated(): void {
-		if (!this.data) return;
+		if (this.data) redrawInto(this.root, to => this.draw(to));
+	}
+
+	private draw(root: HTMLElement): void {
 		const now = new Date();
 		this.stamp = stampOf(now);
 		const strings = this.plugin.strings();
@@ -73,18 +76,16 @@ export class CountdownBasesView extends BasesView {
 			return { path: entry.file.path, title, due, done, countdown: countdown(due, now, urgent, done) };
 		};
 
-		const root = this.root;
-		root.empty();
 		const o = { strings, now, open: (path: string, evt: MouseEvent | KeyboardEvent) => void this.app.workspace.openLinkText(path, '', Keymap.isModEvent(evt)) };
 		const groups = this.data.groupedData;
 		const userGrouped = groups.some(g => g.hasKey());
 		const all = groups.flatMap(g => g.entries.map(toItem).filter(isItem));
+		// Time worked today on the dated notes this base lists, done or not, and their steps comes off today's hours.
+		const roots = groups.flatMap(g => g.entries.filter(e => parseDue(text(e.getValue(dateProp))) && !(archiveTag && this.hasTag(e, archiveTag))).map(e => e.file.path));
 		// Plans, waiting days and subtasks come from TaskNotes; without it the view is a plain countdown.
 		const arranged = arrange(all, this.plugin.index, this.plugin.planOptions(now), urgent);
 		const { main } = arranged;
 		// Today plans across this base's open deadlines; its chase rows take the first waiting tasks.
-		// Time worked today on the dated notes this base lists, done or not, and their steps comes off today's hours.
-		const roots = groups.flatMap(g => g.entries.filter(e => parseDue(text(e.getValue(dateProp))) && !(archiveTag && this.hasTag(e, archiveTag))).map(e => e.file.path));
 		const today = this.plugin.index.loaded ? this.plugin.today(main, now, roots) : null;
 		const shown = today ? renderToday(root, today, arranged.waiting, o) : null;
 		const boarded = shown !== null;
@@ -107,8 +108,8 @@ export class CountdownBasesView extends BasesView {
 			if (waiting.length) sections.splice(sections[0]?.label === strings.band('overdue') ? 1 : 0, 0, { label: strings.t('waitingSection'), items: waiting });
 		}
 
-		// Rows with a time turn overdue on the minute, with or without TaskNotes.
-		const nextDue = all.filter(i => !i.done && i.due.hasTime && i.due.at.getTime() > now.getTime()).map(i => i.due.at.getTime());
+		// Rows with a time count their hours down and turn overdue on the minute, with or without TaskNotes.
+		const nextDue = all.map(i => (i.done ? null : nextTurn(i.due, now))).filter((t): t is number => t !== null);
 		if (nextDue.length) this.plugin.wakeAt(new Date(Math.min(...nextDue)));
 		if (!hero && sections.length === 0 && !boarded) {
 			renderEmpty(root, 'hourglass', strings.t('emptyTitle'), strings.t('emptyText'));

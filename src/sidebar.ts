@@ -1,8 +1,9 @@
 import { ItemView, Keymap, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { parseTagList, pickHero } from './core';
-import { renderEmpty, renderHero, renderSections, renderToday, type RenderOptions, type Section } from './render';
+import { redrawInto, renderEmpty, renderHero, renderSections, renderToday, type RenderOptions, type Section } from './render';
 import { deadlineRoots, recentlyFinished } from './model';
 import { access } from './tasknotes';
+import type { Strings } from './i18n';
 import type TaskNotesCountdown from './main';
 
 export const SIDEBAR_TYPE = 'tasknotes-countdown-sidebar';
@@ -55,13 +56,20 @@ export class CountdownSidebar extends ItemView {
 		if (!body) return;
 		const strings = this.plugin.strings();
 		this.plugin.applyLook(this.contentEl);
-		body.empty();
 		const found = access(this.app);
 		if (found.state !== 'ready') {
+			body.empty();
 			this.plugin.renderNotReady(body, found.state, true);
 			return;
 		}
-		if (!this.plugin.index.loaded) return;
+		if (!this.plugin.index.loaded) {
+			body.empty();
+			return;
+		}
+		redrawInto(body, to => this.draw(to, strings));
+	}
+
+	private draw(body: HTMLElement, strings: Strings): void {
 		const now = new Date();
 		const tags = parseTagList(this.plugin.settings.tags);
 		const { main, waiting } = this.plugin.upcoming(now, tags);

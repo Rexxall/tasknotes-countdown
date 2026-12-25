@@ -1,11 +1,11 @@
 import { MarkdownRenderChild, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, apiVersion, debounce, getLanguage, normalizePath, type App, type EventRef, type SettingDefinitionItem } from 'obsidian';
 import type { CountdownBasesView } from './bases-view';
 import { VIEW_TYPE, createBasesView, viewOptions } from './bases-view';
-import { countdownBase, isDone, parseBlock, parseDue, parseTagList, taskFilter } from './core';
+import { countdownBase, isDone, nextTurn, parseBlock, parseDue, parseTagList, taskFilter } from './core';
 import { Strings, langFrom } from './i18n';
 import { TaskIndex, arrange, minutesWorkedToday, sidebarItems, type Arranged } from './model';
 import { hasRunningTimer, type PlanOptions } from './plan';
-import { renderEmpty, renderSections } from './render';
+import { redrawInto, renderEmpty, renderSections } from './render';
 import { planToday, type TodayPlan } from './today';
 import { SAMPLE_FOLDER, isSampleBase, isSampleBaseName, planSampleWrites, sampleFiles } from './sample';
 import { drawCard } from './share';
@@ -297,27 +297,28 @@ export default class TaskNotesCountdown extends Plugin {
 	 */
 	wakeAt(at: Date | null): void {
 		if (!at) return;
+		// A moment that went by while drawing counts too: the panel already shows the old reading.
 		const ms = at.getTime();
-		if (ms <= Date.now() || ms - Date.now() > 24 * 3600000 || ms >= this.wakeAtMs) return;
+		if (ms - Date.now() > 24 * 3600000 || ms >= this.wakeAtMs) return;
 		if (this.wakeTimer !== null) window.clearTimeout(this.wakeTimer);
 		this.wakeAtMs = ms;
 		this.wakeTimer = window.setTimeout(() => {
 			this.wakeTimer = null;
 			this.wakeAtMs = Infinity;
 			this.redraw();
-		}, ms - Date.now() + 500);
+		}, Math.max(0, ms - Date.now()) + 500);
 	}
 
-	/** The next timed due moment of an open task: rows turn overdue then. */
+	/** The next moment an open task with a due time reads differently: its hours count down, then it turns overdue. */
 	private wakeForDueTimes(): void {
 		if (!this.index.loaded) return;
-		const now = Date.now();
+		const now = new Date();
 		const completed = this.completed();
 		let next = Infinity;
 		for (const t of this.index.tasks) {
 			if (t.archived || isDone(t.status, completed)) continue;
 			const due = parseDue(t.due);
-			if (due?.hasTime && due.at.getTime() > now && due.at.getTime() < next) next = due.at.getTime();
+			next = Math.min(next, (due && nextTurn(due, now)) ?? Infinity);
 		}
 		if (next < Infinity) this.wakeAt(new Date(next));
 	}
@@ -551,11 +552,11 @@ class CountdownBlock extends MarkdownRenderChild {
 
 	render(): void {
 		const el = this.containerEl;
-		el.empty();
 		el.addClass('ap', 'tcd', 'tcd-block');
 		this.plugin.applyLook(el);
 		const strings = this.plugin.strings();
 		if (!this.plugin.index.loaded) {
+			el.empty();
 			const found = access(this.plugin.app);
 			if (found.state !== 'ready') this.plugin.renderNotReady(el, found.state, false);
 			return;
@@ -564,10 +565,10 @@ class CountdownBlock extends MarkdownRenderChild {
 		const { main } = this.plugin.upcoming(now, this.opts.tags ?? parseTagList(this.plugin.settings.tags));
 		const items = main.slice(0, this.opts.limit ?? 3);
 		if (items.length === 0) {
-			el.createDiv({ cls: 'tcd-block-empty', text: strings.t('emptyTitle') });
+			redrawInto(el, to => to.createDiv({ cls: 'tcd-block-empty', text: strings.t('emptyTitle') }));
 			return;
 		}
-		renderSections(el, [{ label: '', items }], { strings, now, open: (path, evt) => void this.plugin.app.workspace.openLinkText(path, '', evt.metaKey || evt.ctrlKey) });
+		redrawInto(el, to => renderSections(to, [{ label: '', items }], { strings, now, open: (path, evt) => void this.plugin.app.workspace.openLinkText(path, '', evt.metaKey || evt.ctrlKey) }));
 	}
 }
 

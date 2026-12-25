@@ -44,6 +44,22 @@ export class FakeEl {
 		this.parent = null;
 		this.attached = false;
 	}
+	appendChild(el: FakeEl): void {
+		el.remove();
+		el.parent = this;
+		this.children.push(el);
+	}
+	replaceWith(el: FakeEl): void {
+		const parent = this.parent!;
+		el.remove();
+		parent.children = parent.children.map(c => (c === this ? el : c));
+		el.parent = parent;
+		this.parent = null;
+	}
+	isEqualNode(o: FakeEl): boolean {
+		return this.tag === o.tag && this.text === o.text && [...this.cls].join(' ') === [...o.cls].join(' ') && JSON.stringify(this.attrs) === JSON.stringify(o.attrs)
+			&& this.children.length === o.children.length && this.children.every((c, i) => c.isEqualNode(o.children[i]));
+	}
 	setText(t: string): void { this.text = t; }
 	addClass(...c: string[]): void { for (const x of c) this.cls.add(x); }
 	removeClass(...c: string[]): void { for (const x of c) this.cls.delete(x); }
@@ -52,7 +68,7 @@ export class FakeEl {
 	setAttr(k: string, v: string): void { this.attrs[k] = String(v); }
 	setAttrs(o: Record<string, string>): void { for (const [k, v] of Object.entries(o)) this.attrs[k] = String(v); }
 	getAttr(k: string): string | undefined { return this.attrs[k]; }
-	setCssProps(_: Record<string, string>): void {}
+	setCssProps(o: Record<string, string>): void { this.attrs.style = JSON.stringify(o); }
 	addEventListener(type: string, fn: (e: unknown) => void): void { (this.listeners[type] ??= []).push(fn); }
 	click(): void { for (const fn of this.listeners.click ?? []) fn({ metaKey: false, ctrlKey: false }); }
 	focus(): void {}
@@ -119,6 +135,8 @@ export const timers = {
 		return [...this.list.values()].filter(t => t.repeat).length;
 	},
 };
+
+(globalThis as any).createDiv = () => new FakeEl();
 
 (globalThis as any).window = {
 	setInterval: (fn: () => void, ms: number) => {

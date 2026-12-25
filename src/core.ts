@@ -87,6 +87,13 @@ export function countdown(due: DueDate, now: Date, urgentDays: number, done = fa
 	return { days, hours, band, tone };
 }
 
+/** The next moment a due date with a time reads differently: each whole hour on its day, then overdue. Null when past or without a time. */
+export function nextTurn(due: DueDate, now: Date): number | null {
+	const left = due.at.getTime() - now.getTime();
+	if (!due.hasTime || left < 0) return null;
+	return due.at.getTime() - (dayDiff(now, due.at) === 0 ? Math.floor(left / MS_HOUR) * MS_HOUR : 0);
+}
+
 /** Completed statuses from TaskNotes when it is there; "done" otherwise. */
 export function isDone(status: unknown, completed: readonly string[]): boolean {
 	if (typeof status !== 'string') return false;
