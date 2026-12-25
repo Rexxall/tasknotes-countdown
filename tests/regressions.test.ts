@@ -100,6 +100,16 @@ test('Today deducts the full shared estimate but schedules only the time left', 
 	assert.deepEqual(plan.jobs.map(j => [j.title, j.today, j.slack]), [['S', 60, 120], ['A', 120, 0]]);
 });
 
+test('finishing a shared step does not add its time back to the deadline', () => {
+	const { main } = arranged([
+		T('A', { due: '2026-12-07', timeEstimate: 240 }),
+		T('B', { projects: ['[[A]]'] }),
+		T('C', { projects: ['[[A]]'] }),
+		T('S', { projects: ['[[B]]', '[[C]]'], timeEstimate: 120, totalTrackedTime: 120, status: 'done' }),
+	], LARGER);
+	assert.deepEqual(planToday(main, OPTS).jobs.map(j => [j.title, j.minutes]), [['A', 120]]);
+});
+
 test('a shared step tracked past its estimate still covers the time spent', () => {
 	const { main } = arranged([
 		T('A', { due: '2026-12-07', timeEstimate: 240 }),

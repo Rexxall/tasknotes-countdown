@@ -104,7 +104,14 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		if (plan && plan.unsplitMinutes > 0 && plan.steps.length > 0) covered = new Set(plan.steps.map(s => s.path));
 		let added = 0, through = 0;
 		for (const step of plan?.steps ?? []) {
-			if (step.state === 'done' || step.state === 'waiting') continue;
+			if (step.state === 'done' || step.state === 'waiting') {
+				// Nothing to schedule, but its estimate still covers part of the larger one above it.
+				if (covered && !covered.has(step.path)) {
+					covered.add(step.path);
+					added += step.coveredMinutes;
+				}
+				continue;
+			}
 			const sub = inner.get(step.path);
 			if (sub && !sub.ownEstimate) {
 				// A listed step with no estimate of its own: its work is its own steps'.
