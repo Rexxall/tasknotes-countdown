@@ -1,5 +1,5 @@
 import type { App } from 'obsidian';
-import { basename, countdown, dayDiff, isDone, matchesTags, parseDue, type CountdownItem, type DueDate } from './core';
+import { basename, compareItems, countdown, dayDiff, isDone, matchesTags, parseDue, type CountdownItem, type DueDate } from './core';
 import { currentRound, elapsedFraction, estimateOf, finishOffset, isBetweenRounds, isWaiting, linkTarget, paceFor, planFor, trackedToday, waitingDaysOf, type Blocker, type PlanOptions, type Resolver, type TaskDetail } from './plan';
 import { gatherWork } from './today';
 
@@ -186,7 +186,7 @@ export function sidebarItems(index: TaskIndex, o: { now: Date; urgentDays: numbe
 		if (!due) continue;
 		out.push({ path: t.path, title: t.title?.trim() || basename(t.path), due, dueFromParent: !own || undefined, done: false, countdown: countdown(due, o.now, o.urgentDays) });
 	}
-	return out.sort((a, b) => a.due.at.getTime() - b.due.at.getTime() || a.title.localeCompare(b.title));
+	return out.sort(compareItems);
 }
 
 /** Deadlines finished in the last few days, newest first: the moment worth a small "3 days early". */

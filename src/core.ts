@@ -105,7 +105,12 @@ export function isDone(status: unknown, completed: readonly string[]): boolean {
 
 /** Overdue first (oldest first), then soonest first; ties by title. */
 export function compareItems(a: CountdownItem, b: CountdownItem): number {
-	return a.due.at.getTime() - b.due.at.getTime() || a.title.localeCompare(b.title);
+	// A plain date is stored at local midnight, but it lasts through that day. Use the
+	// already computed calendar day, then put timed deadlines before the day's end.
+	return a.countdown.days - b.countdown.days
+		|| Number(b.due.hasTime) - Number(a.due.hasTime)
+		|| a.due.at.getTime() - b.due.at.getTime()
+		|| a.title.localeCompare(b.title);
 }
 
 export function groupByBand(items: CountdownItem[]): Array<{ band: Band; items: CountdownItem[] }> {

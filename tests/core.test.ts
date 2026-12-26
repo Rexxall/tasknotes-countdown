@@ -117,3 +117,17 @@ test('starter base follows TaskNotes identification and field names', () => {
 function pick(i: CountdownItem): [string, string, number] {
 	return [i.countdown.band, i.countdown.tone, i.countdown.days];
 }
+
+test('a timed deadline comes before its all-day peer, even with a one-item limit on New Year’s Eve', () => {
+	const tasks = [
+		{ path: 'Day.md', due: '2026-12-31' },
+		{ path: 'Next.md', due: '2027-01-01T00:00' },
+		{ path: 'Form.md', due: '2026-12-31T15:15' },
+		{ path: 'Early.md', due: '2026-12-31T08:30' },
+	];
+	const opts = { now: new Date(2026, 11, 31, 10), urgentDays: 3, completed: ['done'], tags: [], limit: 4 };
+	const items = upcoming(tasks, opts);
+	assert.deepEqual(items.map(i => i.title), ['Early', 'Form', 'Day', 'Next']);
+	assert.equal(pickHero(items)?.title, 'Form');
+	assert.equal(upcoming(tasks.slice(0, 3), { ...opts, limit: 1 })[0].title, 'Form');
+});

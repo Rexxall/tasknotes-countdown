@@ -76,3 +76,14 @@ test('3 a base does not call a finished round of a recurring task overdue', asyn
 	assert.doesNotMatch(text, /Overdue|late/);
 	assert.match(text, /3 days left/);
 });
+
+test('both sidebar and base put a deadline with a time ahead of a date-only deadline that same day', async () => {
+	const tasks = [
+		{ path: 'Day.md', title: 'Day', status: 'open', due: day(1) },
+		{ path: 'Form.md', title: 'Form', status: 'open', due: day(1, '15:15') },
+	];
+	const { openSidebar, openBase } = await start({ tasks });
+	const { el } = await openSidebar();
+	const base = openBase(tasks.map(({ path, ...fm }) => ({ path, fm })));
+	assert.deepEqual([el, base].map(panel => panel.find('tcd-hero-title')[0].text), ['Form', 'Form']);
+});
