@@ -17,6 +17,7 @@ test('link targets: wikilinks with alias or heading, markdown links, bare names'
 	assert.equal(linkTarget('[[Application#Notes]]'), 'Application');
 	assert.equal(linkTarget('[App](Tasks/My%20App.md)'), 'Tasks/My App.md');
 	assert.equal(linkTarget('Application'), 'Application');
+	assert.equal(linkTarget('[进度](100%.md)'), '100%.md', 'a bare % is not an encoded link');
 });
 
 test('subtasks are tasks that name the parent in projects', () => {

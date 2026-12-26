@@ -13,6 +13,8 @@ export interface World {
 	tasks: TaskDetail[];
 	files: Map<string, { content: string; frontmatter?: Record<string, unknown> }>;
 	opened: string[];
+	/** Notes opened by clicking a link in a panel. */
+	followed: string[];
 }
 
 export function day(n: number, time?: string): string {
@@ -24,7 +26,7 @@ export function day(n: number, time?: string): string {
 
 export async function start(partial: Partial<World> = {}) {
 	timers.reset();
-	const world: World = { tasknotes: 'ready', tasks: [], files: new Map(), opened: [], ...partial };
+	const world: World = { tasknotes: 'ready', tasks: [], files: new Map(), opened: [], followed: [], ...partial };
 	const leaves: Array<{ app: unknown; view: unknown; type: string }> = [];
 	const api = {
 		apiVersion: 1,
@@ -48,7 +50,7 @@ export async function start(partial: Partial<World> = {}) {
 			getRightLeaf: () => null,
 			revealLeaf: async () => undefined,
 			getLeaf: () => ({ openFile: async (f: TFile) => void world.opened.push(f.path) }),
-			openLinkText: async () => undefined,
+			openLinkText: async (path: string) => void world.followed.push(path),
 		},
 		vault: {
 			getFolderByPath: (path: string) => {
@@ -91,12 +93,12 @@ export async function start(partial: Partial<World> = {}) {
 		return { view: leaf.view, el: leaf.view.contentEl as unknown as FakeEl, close };
 	};
 	/** A Bases view over the given notes (path → frontmatter), as a base with a due-date filter would pass them. */
-	const openBase = (entries: Array<{ path: string; fm: Record<string, unknown> }>) => {
+	const openBase = (entries: Array<{ path: string; fm: Record<string, unknown> }>, options: Record<string, unknown> = {}) => {
 		const container = new FakeEl();
 		container.attached = true;
 		const view = createBasesView({ app } as never, container as never, plugin);
 		const value = (v: unknown) => (v === undefined || v === null ? null : { toString: () => String(v) });
-		(view as unknown as { config: unknown }).config = { get: () => undefined, getAsPropertyId: () => null };
+		(view as unknown as { config: unknown }).config = { get: (key: string) => options[key], getAsPropertyId: () => null };
 		(view as unknown as { data: unknown }).data = {
 			groupedData: [{
 				hasKey: () => false,

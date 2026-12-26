@@ -147,7 +147,8 @@ export function arrange(items: CountdownItem[], index: TaskIndex, plan: PlanOpti
 	for (const item of items) {
 		for (const p of index.parents(item.path)) {
 			const parent = byPath.get(p);
-			if (!parent) continue;
+			// A finished deadline plans nothing: an open step in it stays in the list.
+			if (!parent || (parent.done && !item.done)) continue;
 			(parent.inner ??= []).push(item);
 			nested.add(item.path);
 		}

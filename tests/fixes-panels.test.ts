@@ -87,3 +87,35 @@ test('both sidebar and base put a deadline with a time ahead of a date-only dead
 	const base = openBase(tasks.map(({ path, ...fm }) => ({ path, fm })));
 	assert.deepEqual([el, base].map(panel => panel.find('tcd-hero-title')[0].text), ['Form', 'Form']);
 });
+
+test('a project link with a bare % does not stop the refresh', async () => {
+	const { openSidebar } = await start({ tasks: [
+		{ path: 'A.md', title: 'A', status: 'open', due: day(1), projects: ['[Progress](100%.md)'] },
+		{ path: 'B.md', title: 'B', status: 'open', due: day(2) },
+	] });
+	const { el } = await openSidebar();
+	assert.match(el.textContent, /A.*B/s);
+});
+
+test('showing finished tasks does not hide an open step of a finished deadline', async () => {
+	const tasks = [
+		{ path: 'Trip.md', title: 'Trip', status: 'done', due: day(2) },
+		{ path: 'Visa.md', title: 'Visa', status: 'open', due: day(3), projects: ['[[Trip]]'], timeEstimate: 60 },
+		{ path: 'Pack.md', title: 'Pack', status: 'done', due: day(1), projects: ['[[Trip]]'] },
+	];
+	const { openBase } = await start({ tasks });
+	const base = openBase(tasks.map(({ path, ...fm }) => ({ path, fm })), { showDone: true });
+	assert.deepEqual(base.find('tcd-hero-title').map(e => e.text), ['Visa']);
+	assert.deepEqual(base.find('tcd-board-title').map(e => e.text), ['Visa']);
+	assert.deepEqual(base.find('tcd-row-title').map(e => e.text), ['Trip'], 'a finished step stays folded');
+});
+
+test('a step moved to another folder opens at its new place', async () => {
+	const step = { path: 'Old/Form.md', title: 'Form', status: 'open', projects: ['[[Trip]]'] };
+	const { openSidebar, plugin, world } = await start({ tasks: [{ path: 'Trip.md', title: 'Trip', status: 'open', due: day(2) }, step] });
+	const { el } = await openSidebar();
+	world.tasks = [world.tasks[0], { ...step, path: 'New/Form.md' }];
+	await plugin.reload();
+	el.find('tcd-step')[0].click();
+	assert.deepEqual(world.followed, ['New/Form.md']);
+});

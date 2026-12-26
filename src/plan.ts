@@ -90,8 +90,17 @@ export function linkTarget(raw: string): string {
 	const wiki = /^!?\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]$/.exec(s);
 	if (wiki) return wiki[1].trim();
 	const md = /^\[[^\]]*\]\(([^)#]+)(?:#[^)]*)?\)$/.exec(s);
-	if (md) return decodeURIComponent(md[1].trim()).replace(/^<|>$/g, '');
+	if (md) return decoded(md[1].trim()).replace(/^<|>$/g, '');
 	return s;
+}
+
+/** A link with a bare % ("100%.md") is not URL-encoded: it is taken as written. */
+function decoded(link: string): string {
+	try {
+		return decodeURIComponent(link);
+	} catch {
+		return link;
+	}
 }
 
 export type Resolver = (link: string, fromPath: string) => string | null;

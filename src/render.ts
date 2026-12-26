@@ -64,7 +64,7 @@ function renderPlan(card: HTMLElement, plan: Plan, o: RenderOptions, shown: Read
 		row.createSpan({ cls: 'tcd-step-dot' });
 		row.createSpan({ cls: 'tcd-step-title', text: st.title });
 		row.createSpan({ cls: 'tcd-step-when ap-num', text: s.step(st, o.now) });
-		row.setAttrs({ role: 'link', tabindex: '0', 'aria-label': `${st.title}, ${s.step(st, o.now)}` });
+		row.setAttrs({ role: 'link', tabindex: '0', 'aria-label': `${st.title}, ${s.step(st, o.now)}`, 'data-path': st.path });
 		const go = (evt: MouseEvent | KeyboardEvent) => o.open(st.path, evt);
 		row.addEventListener('click', go);
 		row.addEventListener('keydown', evt => {
