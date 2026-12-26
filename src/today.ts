@@ -2,6 +2,7 @@
 // pace can look fine while together they need more hours than the day has. Pure logic, no Obsidian imports.
 import { basename, type CountdownItem, type DueDate } from './core';
 import { DAY_MINUTES, addDays, dueMoment, fewestPerDay, minutesBetween, minutesIn, momentLess, spanUntil, type Span } from './hours';
+import { keepOnTime, type Piece } from './keep';
 import type { Blocker, Plan, Step } from './plan';
 
 /** One piece of estimated work: an open step, or a deadline's own work that is not split into steps. */
@@ -282,18 +283,21 @@ function merge(...lists: Blocker[][]): Blocker[] {
 }
 
 /** A piece of work with its place in the order: what must be finished first, and the target it is planned by. */
-interface Draft extends Work {
-	/** Its own target, or an earlier one of work that waits for it. */
+interface Draft extends Work, Piece<Draft> {
+	/** Its own target, or an earlier one of work that waits for it and is kept on time. */
 	plan: Target;
 	before: Draft[];
+	after: Draft[];
 	/** Waits for something Today cannot plan: a waiting task, one without an estimate, or one not listed. */
 	held: boolean;
 	/** Held, or waits for work that is. */
 	unsure: boolean;
 	/** Longest chain of work before it. */
 	level: number;
-	/** Too late for its own due moment. Still planned with the rest when others that can be on time wait for it. */
+	/** Too late for its own due moment in any order, with what must come first. */
 	missed: boolean;
+	/** Finished after its own due moment in this plan. Still planned with the rest when others that can be on time wait for it. */
+	late: boolean;
 }
 
 /** Minutes the figure `slack` can lose before its text reads differently (minutes under an hour, half hours above). */
@@ -311,7 +315,7 @@ function minutesToNextText(slack: number): number {
  * (overdue, or due sooner than it takes) is set apart: it is not in the running totals and gets today's
  * hours only after the work that still can be on time.
  * Work that waits for other work comes after it, and what it waits for is planned by its date when that is
- * the earlier. It gets hours today only once everything before it is finished today.
+ * the earlier, unless that date is given up. Which dates are kept is `keepOnTime`'s to say. It gets hours today only once everything before it is finished today.
  * What counts as a piece of work is `gatherWork`'s to say.
  */
 export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions): TodayPlan {
@@ -332,31 +336,19 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	const available = (at: Date, perDay: number): number => minutesIn(spanOf(at), perDay, worked);
 	const drafts = inOrder(gatherWork(deadlines, o), now, at => available(at, DAY_MINUTES));
 
-	// 1. Who can still be on time is decided by real due moments only, across all the work: earliest due
-	// first, and when the work so far no longer fits before a due moment even working round the clock, the
-	// longest piece so far is set apart (Moore–Hodgson). That marks the fewest pieces late, and never one that
-	// could be on time. Overdue work is set apart from the start.
-	const order = [...drafts].sort((x, y) => x.plan.due.getTime() - y.plan.due.getTime() || x.level - y.level || x.minutes - y.minutes || x.title.localeCompare(y.title) || x.path.localeCompare(y.path));
+	// 1. Who can still be on time is decided by real due moments only, across all the work and round the clock:
+	// as many as any order allows. A due moment given up no longer pulls the work before it forward.
+	const byDue = (x: Draft, y: Draft) => x.plan.due.getTime() - y.plan.due.getTime() || x.level - y.level || x.minutes - y.minutes || x.title.localeCompare(y.title) || x.path.localeCompare(y.path);
+	const onTime = keepOnTime([...drafts].sort(byDue), drafts);
 	const setApart = new Set<Draft>();
-	// The longest piece kept so far sits on top of a heap, so each removal is O(log n).
-	const longer = (x: Draft, y: Draft) => x.minutes > y.minutes || (x.minutes === y.minutes && x.plan.due.getTime() > y.plan.due.getTime());
-	const heap = new Heap<Draft>(longer);
-	let sum = 0;
-	for (const d of order) {
-		if (d.missed && d.plan === d.target) {
-			setApart.add(d);
-			continue;
-		}
-		heap.push(d);
-		sum += d.minutes;
-		if (sum > available(d.plan.due, DAY_MINUTES)) {
-			const longest = heap.pop()!;
-			sum -= longest.minutes;
-			setApart.add(longest);
-		}
+	for (const d of [...drafts].reverse()) {
+		d.late = !onTime.has(d);
+		const wanted = d.after.filter(x => !setApart.has(x)).map(x => x.plan);
+		if (!d.late) wanted.push(d.target);
+		if (wanted.length) d.plan = wanted.reduce(combine);
+		else setApart.add(d);
 	}
-	// Whatever waits for work set apart cannot be on time either.
-	for (const d of drafts) if (d.before.some(b => setApart.has(b))) setApart.add(d);
+	const order = [...drafts].sort(byDue);
 	const kept = order.filter(d => !setApart.has(d));
 
 	// 2. Buffers are a wish, applied across all the work at once. Keep the buffer for the k earliest-due pieces
@@ -364,13 +356,18 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	// Fewer buffers never need more hours, so the largest such k is found by halving. With none kept, this is
 	// the pace for the real due moments, which always has an answer.
 	// Each plan is worked earliest target first. A plan that meets its targets meets the real due moments too.
+	const linked = drafts.some(d => d.before.length > 0);
 	type Target2 = { d: Draft; at: Date; s: Span };
-	const targetsFor = (k: number): Target2[] => kept
-		.map((d, i) => {
-			const at = i < k && d.plan.at.getTime() > now.getTime() ? d.plan.at : d.plan.due;
-			return { d, at, s: spanOf(at) };
-		})
-		.sort((x, y) => x.at.getTime() - y.at.getTime() || x.d.plan.due.getTime() - y.d.plan.due.getTime());
+	const targetsFor = (k: number): Target2[] => {
+		const by = new Map(kept.map((d, i) => [d, i < k && d.plan.at.getTime() > now.getTime() ? d.plan.at : d.plan.due]));
+		// A buffer that is already over does not put work behind what waits for it.
+		if (linked) for (const d of [...drafts].reverse()) for (const x of d.after) {
+			const own = by.get(d), then = by.get(x);
+			if (own && then) by.set(d, min(own, then));
+		}
+		return kept.map(d => ({ d, at: by.get(d)!, s: spanOf(by.get(d)!) }))
+			.sort((x, y) => x.at.getTime() - y.at.getTime() || x.d.plan.due.getTime() - y.d.plan.due.getTime());
+	};
 	const runningTotals = (targets: Target2[]) => {
 		let t = 0;
 		return targets.map(x => ({ d: x.d, at: x.at, s: x.s, total: (t += x.d.minutes) }));
@@ -420,21 +417,20 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	for (const { d, at, s, total } of runningTotals(targets)) {
 		const spare = available(at, capacity) - total;
 		// Too late itself, but others wait for it: worked in their time, measured by its own.
-		const job = toJob(d, d.missed ? d.target.due : at, d.missed);
-		job.slack = d.missed ? Math.min(-1, available(d.target.due, capacity) - total) : spare;
+		const job = toJob(d, d.late ? d.target.due : at, d.late);
+		job.slack = d.late ? Math.min(-1, available(d.target.due, capacity) - total) : spare;
 		job.unsure = d.unsure && job.slack >= 0;
 		live.push(job);
 		liveTotal = total;
 		turns.push(d.target.due.getTime(), d.plan.due.getTime(), d.plan.at.getTime());
-		if (!job.overdue && !job.unsure) ticks.push(momentLess(d.missed ? spanOf(d.target.due) : s, capacity, worked, minutesToNextText(job.slack)));
+		if (!job.overdue && !job.unsure) ticks.push(momentLess(d.late ? spanOf(d.target.due) : s, capacity, worked, minutesToNextText(job.slack)));
 		// The plan no longer fits the hours a day, or the pace on the line on top goes up.
 		if (spare >= 0) ticks.push(momentLess(s, capacity, worked, spare + 1));
 		ticks.push(momentLess(s, shownNeed, worked, minutesIn(s, shownNeed, worked) - total + 1));
 	}
-	// The last minute everything kept still fits round the clock, and each chain of work on its own.
+	// The last minute everything kept still fits round the clock.
 	let keptTotal = 0;
 	for (const d of kept) ticks.push(d.plan.due.getTime() - (keptTotal += d.minutes) * 60000);
-	for (const d of drafts) if (!d.missed && d.before.length) ticks.push(d.target.due.getTime() - chainMinutes(d) * 60000);
 
 	// Work set apart goes after the plan. Its shortfall is what is still undone at its due moment, counting the
 	// late work listed before it: the planned work takes its hours first, up to all there are.
@@ -495,13 +491,12 @@ function firstThingsFirst(list: Draft[]): Draft[] {
 }
 
 /**
- * Links work to the work it waits for, and gives each piece the target it is planned by, blockers before what
- * waits for them. `fitsBy(at)`: minutes until a moment, round the clock.
+ * Links work to the work it waits for: what must come first ahead, in the list too. `fitsBy(at)`: minutes until a moment, round the clock.
  */
 function inOrder({ work, under }: ReturnType<typeof gatherWork>, now: Date, fitsBy: (at: Date) => number): Draft[] {
 	const drafts = new Map<string, Draft>();
 	for (const w of [...work.values()].sort((a, b) => a.target.due.getTime() - b.target.due.getTime() || a.path.localeCompare(b.path))) {
-		drafts.set(w.path, Object.assign(w, { plan: w.target, before: [], held: false, unsure: false, level: 0, missed: false }));
+		drafts.set(w.path, Object.assign(w, { plan: w.target, before: [], after: [], held: false, unsure: false, level: 0, due: w.target.due.getTime(), fits: fitsBy(w.target.due), missed: false, late: false }));
 	}
 	const out: Draft[] = [];
 	const state = new Map<Draft, 'open' | 'closed'>();
@@ -524,15 +519,9 @@ function inOrder({ work, under }: ReturnType<typeof gatherWork>, now: Date, fits
 	};
 	for (const d of drafts.values()) if (!state.has(d)) visit(d);
 
-	const after = new Map<Draft, Draft[]>();
-	for (const d of out) for (const b of d.before) after.set(b, [...(after.get(b) ?? []), d]);
-	// `out` has blockers first; going backwards, what waits already has its target.
-	for (const d of [...out].reverse()) {
-		d.missed = d.target.due.getTime() <= now.getTime() || (d.before.length > 0 ? chainMinutes(d) : d.minutes) > fitsBy(d.target.due);
-		// Only dates that can still be met pull earlier work forward.
-		const wanted = (after.get(d) ?? []).filter(x => !(x.missed && x.plan === x.target)).map(x => x.plan);
-		if (!d.missed) wanted.push(d.target);
-		if (wanted.length > 1 || d.missed) d.plan = wanted.length ? wanted.reduce(combine) : d.target;
+	for (const d of out) {
+		for (const b of d.before) b.after.push(d);
+		d.missed = d.due <= now.getTime() || (d.before.length > 0 ? chainMinutes(d) : d.minutes) > d.fits;
 	}
 	return out;
 }
@@ -579,38 +568,4 @@ export function visibleJobs(plan: TodayPlan, limit: number): Job[] {
 export function loadMeter(plan: TodayPlan): { value: number; max: number; ratio: number } {
 	const value = Math.min(plan.need, plan.capacity);
 	return { value, max: plan.capacity, ratio: value / plan.capacity };
-}
-
-/** A binary heap: `above(x, y)` true when x belongs nearer the top. */
-class Heap<T> {
-	private items: T[] = [];
-	constructor(private above: (x: T, y: T) => boolean) {}
-	push(x: T): void {
-		const a = this.items;
-		a.push(x);
-		for (let i = a.length - 1; i > 0;) {
-			const p = (i - 1) >> 1;
-			if (!this.above(a[i], a[p])) break;
-			[a[i], a[p]] = [a[p], a[i]];
-			i = p;
-		}
-	}
-	pop(): T | undefined {
-		const a = this.items;
-		const top = a[0];
-		const last = a.pop();
-		if (a.length && last !== undefined) {
-			a[0] = last;
-			for (let i = 0; ;) {
-				const l = 2 * i + 1, r = l + 1;
-				let m = i;
-				if (l < a.length && this.above(a[l], a[m])) m = l;
-				if (r < a.length && this.above(a[r], a[m])) m = r;
-				if (m === i) break;
-				[a[i], a[m]] = [a[m], a[i]];
-				i = m;
-			}
-		}
-		return top;
-	}
 }
