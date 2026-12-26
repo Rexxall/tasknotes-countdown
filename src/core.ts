@@ -168,30 +168,31 @@ export function dirname(path: string): string {
 
 /** YAML for a starter .base that shows TaskNotes tasks in the countdown view, using TaskNotes' field names. */
 export function countdownBase(filter: string, viewName: string, dueKey = 'due', statusKey = 'status'): string {
-	const due = safeKey(dueKey) || 'due';
-	const status = safeKey(statusKey) || 'status';
+	const due = dueKey.trim() || 'due';
+	const status = statusKey.trim() || 'status';
 	return [
 		'filters:',
 		'  and:',
 		`    - ${JSON.stringify(filter)}`,
-		`    - ${JSON.stringify(`!note["${due}"].isEmpty()`)}`,
+		`    - ${JSON.stringify(`!note[${JSON.stringify(due)}].isEmpty()`)}`,
 		'views:',
 		'  - type: tasknotes-countdown',
 		`    name: ${JSON.stringify(viewName)}`,
 		'    order:',
 		'      - file.name',
-		`      - note.${due}`,
+		`      - ${yamlText(`note.${due}`)}`,
 		'    sort:',
-		`      - property: note.${due}`,
+		`      - property: ${yamlText(`note.${due}`)}`,
 		'        direction: ASC',
-		`    dateProperty: note.${due}`,
-		`    statusProperty: note.${status}`,
+		`    dateProperty: ${yamlText(`note.${due}`)}`,
+		`    statusProperty: ${yamlText(`note.${status}`)}`,
 		'',
 	].join('\n');
 }
 
-function safeKey(key: string): string {
-	return key.replace(/[^\p{L}\p{N}_-]/gu, '');
+/** A property name or id as YAML text: as it is when plain, in quotes with a space or a sign in it. */
+export function yamlText(text: string): string {
+	return /^[\p{L}\p{N}_][\p{L}\p{N}_.-]*$/u.test(text) ? text : JSON.stringify(text);
 }
 
 /** The Bases filter that selects TaskNotes tasks, following its identification setting. */

@@ -82,3 +82,9 @@ test('the sample base is known by its file name and content, in every language a
 	// The user's own countdown base on the sample folder, without the sample filter, is theirs.
 	assert.equal(isSampleBase('filters:\n  and:\n    - "file.inFolder(\\"Countdown sample\\")"\nviews:\n  - type: tasknotes-countdown\n'), false);
 });
+
+test('samples use a mapped property name with a space as it is, in the notes and the base', () => {
+	const files = sampleFiles({ today: TODAY, lang: 'en', taskNotes: true, fields: { due: 'Due Date' } });
+	assert.ok(files.filter(f => f.path.endsWith('.md')).every(f => /^"Due Date": \d{4}-/m.test(f.content)));
+	assert.match(files.find(f => f.path.endsWith('.base'))!.content, /dateProperty: "note\.Due Date"/);
+});

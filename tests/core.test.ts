@@ -114,6 +114,17 @@ test('starter base follows TaskNotes identification and field names', () => {
 	assert.match(yaml, /"!note\[\\"deadline\\"\]\.isEmpty\(\)"/);
 });
 
+test('a starter base keeps a property name with a space or a sign in it', () => {
+	const yaml = countdownBase('file.hasTag("task")', 'Countdown', 'Due Date', 'State: "now"');
+	// JSON strings are YAML strings: read each quoted value back.
+	const read = (line: RegExp) => JSON.parse(line.exec(yaml)![1]) as string;
+	assert.equal(read(/- ("!note.*)$/m), '!note["Due Date"].isEmpty()');
+	assert.equal(read(/dateProperty: (.+)$/m), 'note.Due Date');
+	assert.equal(read(/- property: (.+)$/m), 'note.Due Date');
+	assert.equal(read(/statusProperty: (.+)$/m), 'note.State: "now"');
+	assert.match(countdownBase('x', 'y', '截止日', 'state'), /dateProperty: note\.截止日$/m);
+});
+
 function pick(i: CountdownItem): [string, string, number] {
 	return [i.countdown.band, i.countdown.tone, i.countdown.days];
 }

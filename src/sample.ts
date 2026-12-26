@@ -1,4 +1,5 @@
 // Made-up sample notes, so an empty vault can see a countdown in one click. Pure, no Obsidian imports.
+import { yamlText } from './core';
 import type { Lang } from './i18n';
 
 export const SAMPLE_FOLDER = 'Countdown sample';
@@ -39,8 +40,7 @@ export function dayFrom(today: Date, n: number): string {
 }
 
 function key(raw: string | undefined, fallback: string): string {
-	const k = raw?.trim().replace(/[^\p{L}\p{N}_-]/gu, '');
-	return k || fallback;
+	return raw?.trim() || fallback;
 }
 
 /** The sample notes and a Countdown base that shows only them. Dates move with today. */
@@ -65,12 +65,12 @@ export function sampleFiles(o: SampleOptions): SampleFile[] {
 	const files: SampleFile[] = notes.map(n => {
 		const tags = o.taskNotes && !o.taskProperty ? [o.taskTag?.trim() || 'task'] : [];
 		if (n.deadline && o.filterTag && !tags.includes(o.filterTag)) tags.push(o.filterTag);
-		const fm = ['---', `${k.title}: ${JSON.stringify(n.title)}`, `${k.status}: open`, `${k.due}: ${n.due}`];
-		if (n.scheduled) fm.push(`${k.scheduled}: ${n.scheduled}`);
+		const fm = ['---', `${yamlText(k.title)}: ${JSON.stringify(n.title)}`, `${yamlText(k.status)}: open`, `${yamlText(k.due)}: ${n.due}`];
+		if (n.scheduled) fm.push(`${yamlText(k.scheduled)}: ${n.scheduled}`);
 		if (tags.length) fm.push('tags:', ...tags.map(x => `  - ${JSON.stringify(x)}`));
-		if (o.taskNotes && o.taskProperty) fm.push(`${key(o.taskProperty.name, 'type')}: ${JSON.stringify(o.taskProperty.value || true)}`);
-		if (n.parent) fm.push(`${k.projects}:`, `  - ${JSON.stringify(`[[${parent}]]`)}`);
-		if (n.estimate) fm.push(`${k.timeEstimate}: ${n.estimate}`);
+		if (o.taskNotes && o.taskProperty) fm.push(`${yamlText(key(o.taskProperty.name, 'type'))}: ${JSON.stringify(o.taskProperty.value || true)}`);
+		if (n.parent) fm.push(`${yamlText(k.projects)}:`, `  - ${JSON.stringify(`[[${parent}]]`)}`);
+		if (n.estimate) fm.push(`${yamlText(k.timeEstimate)}: ${n.estimate}`);
 		fm.push('sample: true', '---', '', t(W.body), '');
 		return { path: `${SAMPLE_FOLDER}/${fileName(n.title)}.md`, content: fm.join('\n') };
 	});
@@ -104,12 +104,12 @@ export function sampleBase(viewName: string, due = 'due', status = 'status'): st
 		`    name: ${JSON.stringify(viewName)}`,
 		'    order:',
 		'      - file.name',
-		`      - note.${due}`,
+		`      - ${yamlText(`note.${due}`)}`,
 		'    sort:',
-		`      - property: note.${due}`,
+		`      - property: ${yamlText(`note.${due}`)}`,
 		'        direction: ASC',
-		`    dateProperty: note.${due}`,
-		`    statusProperty: note.${status}`,
+		`    dateProperty: ${yamlText(`note.${due}`)}`,
+		`    statusProperty: ${yamlText(`note.${status}`)}`,
 		'',
 	].join('\n');
 }
