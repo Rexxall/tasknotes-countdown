@@ -167,7 +167,7 @@ export function renderToday(parent: HTMLElement, plan: TodayPlan, waiting: Count
 
 	const load = wrap.createDiv({ cls: 'tcd-load' });
 	const meter = loadMeter(plan);
-	const line = s.need(plan.need, plan.capacity, plan.late);
+	const line = s.todayLine(plan);
 	const bar = load.createDiv({ cls: 'tcd-load-bar', attr: { role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(meter.max), 'aria-valuenow': String(meter.value), 'aria-valuetext': line, 'aria-label': s.t('todayTitle') } });
 	bar.createDiv({ cls: 'tcd-load-fill' }).setCssProps({ '--tcd-load': `${(meter.ratio * 100).toFixed(1)}%` });
 	load.createDiv({ cls: 'tcd-load-label', text: line });
@@ -179,14 +179,14 @@ export function renderToday(parent: HTMLElement, plan: TodayPlan, waiting: Count
 		const row = group.createDiv({ cls: ['tcd-board-row', job.today > 0 ? 'is-now' : '', late ? 'is-late' : ''].filter(Boolean) });
 		// No time today because something else comes first: say what.
 		const after = job.today === 0 && job.waitsFor ? s.after(job.waitsFor) : '';
-		boardLink(row, job.path, [s.todayRow(job.title, job.today, job.slack, s.shortDate(finishDay(job), o.now), job.overdue), after].filter(Boolean).join(', '), o);
+		boardLink(row, job.path, [s.todayRow(job.title, job.today, job.slack, s.shortDate(finishDay(job), o.now), job.overdue, job.unsure), after].filter(Boolean).join(', '), o);
 		// No time today: the tile names the day it should be done by, so a row in Today never reads "Later".
 		row.createSpan({ cls: 'tcd-flap ap-num', text: job.today > 0 ? s.flap(job.today) : s.flapDay(finishDay(job), o.now), attr: { 'aria-hidden': 'true' } });
 		const main = row.createDiv({ cls: 'tcd-board-main' });
 		main.createDiv({ cls: 'tcd-board-title', text: job.title });
 		const sub = [job.parentTitle ?? (job.unsplit ? s.t('unsplit') : ''), after].filter(Boolean).join(' · ');
 		if (sub) main.createDiv({ cls: 'tcd-board-sub', text: sub });
-		row.createSpan({ cls: 'tcd-board-status ap-num', text: job.overdue ? s.t('overdue') : s.slack(job.slack) });
+		row.createSpan({ cls: 'tcd-board-status ap-num', text: s.jobStatus(job) });
 	}
 	for (const item of waiting.slice(0, 3)) {
 		shown.add(item.path);

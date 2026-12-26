@@ -64,6 +64,9 @@ test('2 a row that waits for another says so', async () => {
 	] });
 	const { el } = await openSidebar();
 	assert.ok(el.find('tcd-board-sub').some(e => e.text === 'After Letter'), el.textContent);
+	assert.equal(status(el)[0], 'Depends');
+	assert.equal(el.find('tcd-load-label')[0].text, '1 depends on an earlier task');
+	assert.match(el.find('tcd-board-row')[0].getAttr('aria-label') ?? '', /, Depends, After Letter$/);
 });
 
 test('3 a base does not call a finished round of a recurring task overdue', async () => {

@@ -30,6 +30,8 @@ export interface Job {
 	slack: number;
 	/** Titles of the open tasks this one can only start after. */
 	waitsFor?: string[];
+	/** Would fit if what it waits for were finished now, but that has no hours to count, so `slack` is not a promise. */
+	unsure: boolean;
 }
 
 export interface TodayPlan {
@@ -43,6 +45,8 @@ export interface TodayPlan {
 	unestimated: number;
 	/** Jobs that cannot be on time whatever the hours. */
 	late: number;
+	/** Jobs that fit only if work without hours to count is finished in time. */
+	unsure: number;
 	/** The next moment the plan reads differently without any task changing, if any. */
 	nextChange: Date | null;
 }
@@ -284,6 +288,8 @@ interface Draft extends Work {
 	before: Draft[];
 	/** Waits for something Today cannot plan: a waiting task, one without an estimate, or one not listed. */
 	held: boolean;
+	/** Held, or waits for work that is. */
+	unsure: boolean;
 	/** Longest chain of work before it. */
 	level: number;
 	/** Too late for its own due moment. Still planned with the rest when others that can be on time wait for it. */
@@ -403,7 +409,7 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	// 3. Rows, in the plan's order: the moment each piece is planned by (its buffer while kept) and what it has
 	// to spare by then at the hours a day, so the rows and the line on top read the same. Today's hours follow
 	// this order, then go to work set apart.
-	const toJob = (d: Draft, finishBy: Date, late: boolean): Job => ({ path: d.path, title: d.title, parentTitle: d.parentTitle, unsplit: d.unsplit, finishBy, due: d.target.due, overdue: d.target.due.getTime() <= now.getTime(), late, minutes: d.minutes, today: 0, slack: 0, waitsFor: d.waitsFor.length ? d.waitsFor.map(b => b.title) : undefined });
+	const toJob = (d: Draft, finishBy: Date, late: boolean): Job => ({ path: d.path, title: d.title, parentTitle: d.parentTitle, unsplit: d.unsplit, finishBy, due: d.target.due, overdue: d.target.due.getTime() <= now.getTime(), late, unsure: false, minutes: d.minutes, today: 0, slack: 0, waitsFor: d.waitsFor.length ? d.waitsFor.map(b => b.title) : undefined });
 	// Moments the text can change by the clock alone. `turns`: a due moment or a buffer passes. `ticks`: a figure
 	// loses a minute that shows; one of those can be this very minute.
 	const turns: number[] = [endOfToday.getTime()];
@@ -416,10 +422,11 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 		// Too late itself, but others wait for it: worked in their time, measured by its own.
 		const job = toJob(d, d.missed ? d.target.due : at, d.missed);
 		job.slack = d.missed ? Math.min(-1, available(d.target.due, capacity) - total) : spare;
+		job.unsure = d.unsure && job.slack >= 0;
 		live.push(job);
 		liveTotal = total;
 		turns.push(d.target.due.getTime(), d.plan.due.getTime(), d.plan.at.getTime());
-		if (!job.overdue) ticks.push(momentLess(d.missed ? spanOf(d.target.due) : s, capacity, worked, minutesToNextText(job.slack)));
+		if (!job.overdue && !job.unsure) ticks.push(momentLess(d.missed ? spanOf(d.target.due) : s, capacity, worked, minutesToNextText(job.slack)));
 		// The plan no longer fits the hours a day, or the pace on the line on top goes up.
 		if (spare >= 0) ticks.push(momentLess(s, capacity, worked, spare + 1));
 		ticks.push(momentLess(s, shownNeed, worked, minutesIn(s, shownNeed, worked) - total + 1));
@@ -458,7 +465,7 @@ export function planToday(deadlines: readonly CountdownItem[], o: TodayOptions):
 	// Late in the evening the day itself, not the hours a day, limits today: it shrinks by the minute.
 	if (jobs.some(j => j.today > 0)) ticks.push(endOfToday.getTime() - Math.min(dayLeft, capacity - worked) * 60000);
 	const next = Math.min(...turns.filter(t => t > now.getTime()), ...ticks.filter(t => t >= now.getTime()));
-	return { capacity, need, jobs, unestimated, late: jobs.filter(j => j.late).length, nextChange: new Date(next) };
+	return { capacity, need, jobs, unestimated, late: jobs.filter(j => j.late).length, unsure: jobs.filter(j => j.unsure).length, nextChange: new Date(next) };
 }
 
 /** Minutes of a piece of work and everything that must be finished before it. */
@@ -494,7 +501,7 @@ function firstThingsFirst(list: Draft[]): Draft[] {
 function inOrder({ work, under }: ReturnType<typeof gatherWork>, now: Date, fitsBy: (at: Date) => number): Draft[] {
 	const drafts = new Map<string, Draft>();
 	for (const w of [...work.values()].sort((a, b) => a.target.due.getTime() - b.target.due.getTime() || a.path.localeCompare(b.path))) {
-		drafts.set(w.path, Object.assign(w, { plan: w.target, before: [], held: false, level: 0, missed: false }));
+		drafts.set(w.path, Object.assign(w, { plan: w.target, before: [], held: false, unsure: false, level: 0, missed: false }));
 	}
 	const out: Draft[] = [];
 	const state = new Map<Draft, 'open' | 'closed'>();
@@ -510,6 +517,7 @@ function inOrder({ work, under }: ReturnType<typeof gatherWork>, now: Date, fits
 				if (state.get(f) === 'closed') d.before.push(f);
 			}
 		}
+		d.unsure = d.held || d.before.some(b => b.unsure);
 		d.level = d.before.reduce((n, b) => Math.max(n, b.level + 1), 0);
 		state.set(d, 'closed');
 		out.push(d);

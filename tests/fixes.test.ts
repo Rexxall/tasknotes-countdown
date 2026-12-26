@@ -64,7 +64,7 @@ test('1 property: between now and nextChange every figure on the panel stays the
 	let seed = 77;
 	const r = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 	const s = new Strings('en');
-	const text = (p: TodayPlan) => JSON.stringify([s.need(p.need, p.capacity, p.late), p.jobs.map(j => [j.title, j.today, j.overdue ? 'overdue' : s.slack(j.slack), j.finishBy.getTime()])]);
+	const text = (p: TodayPlan) => JSON.stringify([s.todayLine(p), p.jobs.map(j => [j.title, j.today, s.jobStatus(j), j.finishBy.getTime()])]);
 	let checked = 0;
 	for (let i = 0; i < 250; i++) {
 		const now = at(Math.floor(r() * 24), Math.floor(r() * 60));
@@ -72,7 +72,7 @@ test('1 property: between now and nextChange every figure on the panel stays the
 			const d = new Date(now.getTime() + Math.floor(r() * 40 * 60) * 60000);
 			const iso = `2026-12-${String(d.getDate()).padStart(2, '0')}`;
 			const due = r() < 0.7 ? `${iso}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : iso;
-			return T(`J${k}`, { due, timeEstimate: 5 + Math.floor(r() * 300), blockedBy: r() < 0.3 ? after(`J${Math.floor(r() * 4)}`) : undefined });
+			return T(`J${k}`, { due, timeEstimate: k > 0 && r() < 0.2 ? undefined : 5 + Math.floor(r() * 300), blockedBy: r() < 0.3 ? after(`J${Math.floor(r() * 4)}`) : undefined });
 		});
 		const view = (when: Date) => sidebar(tasks, { ...PLAN, now: when }).today;
 		const first = view(now), change = first.nextChange!.getTime();
@@ -192,6 +192,51 @@ test('2 property: nothing is worked before what it waits for, in 500 generated v
 		assert.ok(p.jobs.reduce((n, j) => n + j.today, 0) <= 180);
 	}
 	assert.ok(linked > 500);
+});
+
+// 2, on top: what cannot be known. The task before it has no hours to count, so neither "2 h spare" nor "all on time" holds.
+test('2 a row held up by a task with no hours to count says so instead of hours to spare', () => {
+	const send = T('Send', { due: '2026-12-14', timeEstimate: 60, blockedBy: after('Letter') });
+	for (const letter of [T('Letter'), T('Letter', { due: '2026-12-14', contexts: ['waiting'], timeEstimate: 30 })]) {
+		const p = sidebar([send, letter, T('Other', { due: '2026-12-18', timeEstimate: 90 })]).today;
+		assert.equal(job(p, 'Send').unsure, true);
+		assert.equal(job(p, 'Other').unsure, false);
+		assert.equal(p.unsure, 1);
+		assert.equal(new Strings('zh').jobStatus(job(p, 'Send')), '看前一步');
+		assert.match(new Strings('zh').todayLine(p), /^按时只需每天 .+，你有 3\u00a0小时；另有 1 件要看前一步$/);
+		assert.doesNotMatch(new Strings('en').todayLine(p), /^All/);
+	}
+});
+test('2 the same for work further down the chain, and not once the task before it has hours', () => {
+	const chain = (estimate?: number) => sidebar([
+		T('Letter', { timeEstimate: estimate, due: '2026-12-14' }), T('Send', { due: '2026-12-15', timeEstimate: 60, blockedBy: after('Letter') }), T('File', { due: '2026-12-16', timeEstimate: 30, blockedBy: after('Send') }),
+	]).today;
+	assert.deepEqual(chain().jobs.map(j => j.unsure), [true, true]);
+	assert.equal(chain(30).unsure, 0);
+	assert.match(new Strings('en').todayLine(chain(30)), /^All on time at/);
+});
+test('2 what is short or overdue even without that wait still says so', () => {
+	const p = sidebar([
+		T('Fee', { due: '2026-12-11T09:30', timeEstimate: 60, blockedBy: after('Letter') }), T('Old', { due: '2026-12-09', timeEstimate: 60, blockedBy: after('Letter') }),
+		T('Big', { due: '2026-12-12', timeEstimate: 600, blockedBy: after('Letter') }), T('Letter'),
+	]).today;
+	const s = new Strings('en');
+	assert.equal(p.unsure, 0);
+	assert.match(s.jobStatus(job(p, 'Fee')), /short$/);
+	assert.equal(s.jobStatus(job(p, 'Old')), 'Overdue');
+	assert.match(s.jobStatus(job(p, 'Big')), /short$/);
+});
+test('2 the line on top in three languages, with and without other work', () => {
+	const line = (lang: 'en' | 'zh' | 'ja', late: number, unsure: number, known: number, need = 60) => new Strings(lang).need(need, 180, late, unsure, known > 0);
+	assert.equal(line('zh', 0, 1, 1), '按时只需每天 1\u00a0小时，你有 3\u00a0小时；另有 1 件要看前一步');
+	assert.equal(line('zh', 0, 1, 0), '1 件要看前一步');
+	assert.equal(line('zh', 1, 2, 0), '1 件已赶不上；另有 2 件要看前一步');
+	assert.equal(line('zh', 1, 2, 1), '1 件已赶不上；其余只需每天 1\u00a0小时，你有 3\u00a0小时；另有 2 件要看前一步');
+	assert.equal(line('zh', 0, 1, 1, 240), '按时要每天 4\u00a0小时，你只有 3\u00a0小时；另有 1 件要看前一步');
+	assert.equal(line('en', 0, 1, 1), 'On time at 1\u00a0h a day; you have 3\u00a0h; 1 more depends on an earlier task');
+	assert.equal(line('en', 0, 2, 0), '2 depend on an earlier task');
+	assert.equal(line('ja', 0, 1, 1), '1日1時間で間に合います（使えるのは3時間）。ほか1件は前の作業次第です');
+	assert.equal(line('ja', 0, 1, 0), '1件は前の作業次第です');
 });
 
 // 3. Recurring tasks

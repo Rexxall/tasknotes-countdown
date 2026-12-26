@@ -1,5 +1,6 @@
 import type { Band, Countdown } from './core';
 import type { Plan, Step } from './plan';
+import type { Job, TodayPlan } from './today';
 
 export type Lang = 'en' | 'zh' | 'ja';
 
@@ -84,6 +85,7 @@ const T = {
 	installTaskNotes: { en: 'Install TaskNotes', zh: '安装 TaskNotes', ja: 'TaskNotes をインストール' },
 	missingTitle: { en: 'TaskNotes is not installed', zh: '还没装 TaskNotes', ja: 'TaskNotes が入っていません' },
 	missingText: { en: 'Deadlines, steps and estimates come from TaskNotes. Install it, or try the countdown on sample notes first.', zh: '截止日、步骤和估时都来自 TaskNotes。先装上它，或者先用示例笔记看看倒计时。', ja: '締め切り・ステップ・見積もりは TaskNotes から読みます。インストールするか、まずサンプルでカウントダウンを試せます。' },
+	depends: { en: 'Depends', zh: '看前一步', ja: '前の作業次第' },
 	openPlugins: { en: 'Open community plugins', zh: '打开第三方插件设置', ja: 'コミュニティプラグインを開く' },
 } satisfies Record<string, Text>;
 
@@ -221,8 +223,24 @@ export class Strings {
 	/**
 	 * The line under Today: what finishing everything on time takes a day, against what you have.
 	 * `late` jobs cannot be on time whatever the hours (overdue, or due sooner than the work takes): said first.
+	 * `unsure` jobs wait for work with no hours to count: said last, and then nothing claims "all on time".
+	 * `known`: some other job can be promised; without one there is no pace to give.
 	 */
-	need(need: number, capacity: number, late = 0): string {
+	need(need: number, capacity: number, late = 0, unsure = 0, known = true): string {
+		const { lang } = this;
+		if (unsure === 0) return this.needLine(need, capacity, late, true);
+		const first = known ? this.needLine(need, capacity, late, false) : late > 0 ? this.needLine(0, capacity, late, false) : '';
+		if (lang === 'zh') return `${first ? `${first}；另有 ` : ''}${unsure} 件要看前一步`;
+		if (lang === 'ja') return `${first ? `${first}。ほか` : ''}${unsure}件は前の作業次第です`;
+		return `${first ? `${first}; ` : ''}${unsure}${first ? ' more' : ''} ${unsure === 1 ? 'depends' : 'depend'} on an earlier task`;
+	}
+
+	/** The line on top of Today for this plan. */
+	todayLine(plan: Pick<TodayPlan, 'need' | 'capacity' | 'late' | 'unsure' | 'jobs'>): string {
+		return this.need(plan.need, plan.capacity, plan.late, plan.unsure, plan.jobs.some(j => !j.late && !j.unsure));
+	}
+
+	private needLine(need: number, capacity: number, late: number, all: boolean): string {
 		const { lang } = this;
 		// Keep "3 h" together so a narrow panel never leaves the unit alone on the next line.
 		const glue = (t: string) => t.replace(/(\d) (?=\S)/g, '$1\u00a0');
@@ -232,6 +250,10 @@ export class Strings {
 			if (need === 0) return head;
 			if (need <= capacity) return lang === 'zh' ? `${head}；其余只需每天 ${n}，你有 ${c}` : lang === 'ja' ? `${head}。ほかは1日${n}で間に合います（使えるのは${c}）` : `${head}; the rest at ${n} a day; you have ${c}`;
 			return lang === 'zh' ? `${head}；其余要每天 ${n}，你只有 ${c}` : lang === 'ja' ? `${head}。ほかを間に合わせるには1日${n}、使えるのは${c}` : `${head}; the rest needs ${n} a day; you have ${c}`;
+		}
+		if (!all) {
+			if (need <= capacity) return lang === 'zh' ? `按时只需每天 ${n}，你有 ${c}` : lang === 'ja' ? `1日${n}で間に合います（使えるのは${c}）` : `On time at ${n} a day; you have ${c}`;
+			return lang === 'zh' ? `按时要每天 ${n}，你只有 ${c}` : lang === 'ja' ? `間に合わせるには1日${n}、使えるのは${c}` : `On time needs ${n} a day; you have ${c}`;
 		}
 		if (need <= capacity) return lang === 'zh' ? `全部按时只需每天 ${n}，你有 ${c}` : lang === 'ja' ? `1日${n}で全部間に合います（使えるのは${c}）` : `All on time at ${n} a day; you have ${c}`;
 		return lang === 'zh' ? `全部按时要每天 ${n}，你只有 ${c}` : lang === 'ja' ? `全部間に合わせるには1日${n}、使えるのは${c}` : `All on time needs ${n} a day; you have ${c}`;
@@ -243,6 +265,12 @@ export class Strings {
 		const d = this.duration(Math.abs(minutes));
 		if (minutes < 0) return lang === 'zh' ? `差 ${d}` : lang === 'ja' ? `${d}不足` : `${d} short`;
 		return lang === 'zh' ? `余 ${d}` : lang === 'ja' ? `余裕${d}` : `${d} spare`;
+	}
+
+	/** The right column of a row in Today: overdue, hours to spare or short, or that it hangs on the task before it. */
+	jobStatus(job: Pick<Job, 'overdue' | 'unsure' | 'slack'>): string {
+		if (job.overdue) return this.t('overdue');
+		return job.unsure ? this.t('depends') : this.slack(job.slack);
 	}
 
 	/** Work that cannot start yet: "After Draft" / "先等：Draft" / "Draft の後". */
@@ -273,12 +301,12 @@ export class Strings {
 	}
 
 	/** Accessible name of a row in Today. */
-	todayRow(title: string, minutes: number, slack: number, finishBy?: string, overdue = false): string {
+	todayRow(title: string, minutes: number, slack: number, finishBy?: string, overdue = false, unsure = false): string {
 		const parts = [title];
 		if (minutes <= 0 && finishBy && !overdue) parts.push(this.lang === 'zh' ? `${finishBy}前完成` : this.lang === 'ja' ? `${finishBy}までに完了` : `finish by ${finishBy}`);
 		// The same minutes as the tile it stands for, not rounded to the half hour.
 		if (minutes > 0) parts.push(this.lang === 'zh' ? `今天 ${this.minutes(minutes)}` : this.lang === 'ja' ? `今日${this.minutes(minutes)}` : `${this.minutes(minutes)} today`);
-		parts.push(overdue ? this.t('overdue') : this.slack(slack));
+		parts.push(this.jobStatus({ overdue, unsure, slack }));
 		return parts.join(', ');
 	}
 
