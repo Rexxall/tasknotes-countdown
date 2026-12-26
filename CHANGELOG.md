@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+
+- **Open panels keep up with the clock.** The sidebar, the Countdown view and note blocks update when a figure on them changes, and only the blocks that changed are replaced. Work that has run out of time no longer says it is on time.
+- **Today follows dependencies.** Work blocked by another TaskNotes task (finish to start) comes after it, gets hours today only once that task can be finished today, and says *After …* until then. When that task has no estimate or waits on someone else, the row reads *Depends* instead of hours to spare.
+- **Repeating tasks count one round at a time.** Time tracked in earlier rounds no longer eats up the estimate, and a finished round no longer shows as overdue.
+- A step due sooner than the estimated step it belongs to now has its own row in Today, and its time is counted once.
+- A step shared by an overdue deadline and one that can still be met is planned by the one that can still be met.
+- Work that cannot be done in time says how much will be left undone at its due time, not "1 min short".
+- The card and Today work out the pace the same way, to the hour, and both take off the time already worked today.
+- Tasks that link to each other in a circle are listed as separate deadlines instead of disappearing.
+- With *Count the deadline’s own estimate if larger* on, the order of a base's rows no longer changes the result.
+
 ## 0.5.2
 
 - **A step shared by two branches of a deadline is counted once** with *Count the deadline’s own estimate if larger* on. Its whole estimate comes off the deadline, only the time left is planned, and ticking it off no longer adds hours back.
