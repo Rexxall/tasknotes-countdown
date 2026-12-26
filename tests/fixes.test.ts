@@ -155,6 +155,15 @@ test('2 a repeating task holds work up while its current round is open, not for 
 	assert.equal(job(sidebar([send, check('2026-12-11')]).today, 'Send').today, 0, 'today\'s round is not done');
 	assert.equal(job(sidebar([send, check('2026-12-12')]).today, 'Send').today, 30, 'done, the next one is tomorrow');
 });
+test('2 a repeating task with no round left holds nothing up', () => {
+	const send = T('Send', { due: '2026-12-13', timeEstimate: 30, blockedBy: after('Check') });
+	const last = (day: string) => T('Check', { recurrence: 'FREQ=DAILY;COUNT=3', due: day, scheduled: day, complete_instances: ['2026-12-10', day] });
+	for (const day of ['2026-12-11', '2026-12-08']) {
+		const { main, today } = sidebar([send, last(day)]);
+		assert.deepEqual(main.map(i => [i.title, i.waitsFor]), [['Send', undefined]]);
+		assert.equal(job(today, 'Send').today, 30);
+	}
+});
 test('2 a tall stack of shared steps is walked once, not once per path', () => {
 	const tasks = [T('P', { due: '2026-12-13', blockedBy: after('X') }), T('X')];
 	for (let n = 0; n < 24; n++) for (const side of ['a', 'b']) tasks.push(T(`${side}${n}`, { due: '2026-12-13', projects: n ? inside(`a${n - 1}`, `b${n - 1}`) : inside('P'), timeEstimate: n === 23 ? 10 : undefined }));

@@ -136,10 +136,14 @@ function closedRounds(t: TaskDetail): string[] {
 	return [...(t.complete_instances ?? []), ...(t.skipped_instances ?? [])].filter(d => parseDue(d)).map(d => d.slice(0, 10)).sort();
 }
 
-/** A repeating task whose last round is finished and whose next one is for another day. */
+/**
+ * A repeating task with no round to do now: the last one is finished, and the next is for another day or there
+ * is none (`scheduled` then stays on the finished round).
+ */
 export function isBetweenRounds(t: TaskDetail, now: Date): boolean {
+	const closed = closedRounds(t);
 	const next = parseDue(t.scheduled);
-	return closedRounds(t).length > 0 && (!next || dayDiff(now, next.at) > 0);
+	return closed.length > 0 && (!next || dayDiff(now, next.at) > 0 || closed.includes(ymd(next.at)));
 }
 
 /** When a repeating task's current round began: the end of the day of its last finished one. -Infinity for any other task. */
