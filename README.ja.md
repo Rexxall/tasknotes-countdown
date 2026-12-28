@@ -144,9 +144,9 @@ npm run lint    # Obsidian コミュニティディレクトリのルール。�
 TaskNotes とこのプラグインだけを入れ、今日を基準にした架空のタスクを置いたデモ用ボールト：
 
 ```bash
-demo/reset.sh            # ~/Obsidian/TaskNotes-Countdown-Demo を作り直す
-demo/open.sh --lang ja   # 別の Obsidian インスタンスで開く（en、zh、ja）
-demo/shots.sh docs/screenshots
+tools/demo/reset.sh            # ~/Obsidian/TaskNotes-Countdown-Demo を作り直す
+tools/demo/open.sh --lang ja   # 別の Obsidian インスタンスで開く（en、zh、ja）
+tools/demo/shots.sh docs/screenshots
 ```
 
 README 冒頭の画像（`assets/readme/hero-*.png`）とデモアニメーション（`assets/readme/demo-*.svg`）は、リポジトリ外のスクリプトで作っています。このリポジトリには作り直すスクリプトはありません。

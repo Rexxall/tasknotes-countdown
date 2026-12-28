@@ -144,9 +144,9 @@ npm run lint    # Obsidian community directory rules, warnings fail
 A demo vault with only TaskNotes and this plugin, and made-up tasks dated relative to today:
 
 ```bash
-demo/reset.sh            # rebuild ~/Obsidian/TaskNotes-Countdown-Demo from scratch
-demo/open.sh --lang en   # open it in a separate Obsidian instance (en, zh or ja)
-demo/shots.sh docs/screenshots
+tools/demo/reset.sh            # rebuild ~/Obsidian/TaskNotes-Countdown-Demo from scratch
+tools/demo/open.sh --lang en   # open it in a separate Obsidian instance (en, zh or ja)
+tools/demo/shots.sh docs/screenshots
 ```
 
 The README hero images (`assets/readme/hero-*.png`) and demo animations (`assets/readme/demo-*.svg`) are made by a script kept outside this repository; nothing in this repository rebuilds them.

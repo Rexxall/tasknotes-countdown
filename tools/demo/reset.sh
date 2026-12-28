@@ -1,10 +1,10 @@
 #!/bin/zsh
 # Put the demo vault back to a clean start: closes the demo instance, rebuilds the vault, dates relative to today.
-#   demo/reset.sh            English task titles
-#   DEMO_LANG=zh demo/reset.sh   Chinese task titles
+#   tools/demo/reset.sh            English task titles
+#   DEMO_LANG=zh tools/demo/reset.sh   Chinese task titles
 set -euo pipefail
 DEMO=${0:A:h}
-REPO=${DEMO:h}
+REPO=${DEMO:h:h}
 TN_VERSION=4.16.1
 "$DEMO/open.sh" --quit
 sleep 1

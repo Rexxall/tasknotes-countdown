@@ -4,4 +4,4 @@ data.json
 release/
 *.zip
 .DS_Store
-demo/.cache/
+tools/demo/.cache/

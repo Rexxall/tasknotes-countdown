@@ -1,9 +1,9 @@
 #!/bin/zsh
 # Open the demo vault in its own Obsidian instance (own data folder, DevTools port 9351).
 # Your everyday Obsidian, its vaults and its settings are never touched.
-#   demo/open.sh               open in the system language
-#   demo/open.sh --lang en     switch the instance to en, zh or ja
-#   demo/open.sh --quit        close the demo instance only
+#   tools/demo/open.sh               open in the system language
+#   tools/demo/open.sh --lang en     switch the instance to en, zh or ja
+#   tools/demo/open.sh --quit        close the demo instance only
 set -euo pipefail
 DEMO=${0:A:h}
 VAULT=${DEMO_VAULT:-$HOME/Obsidian/TaskNotes-Countdown-Demo}
@@ -20,7 +20,7 @@ case "${1:-}" in
     exit 0 ;;
   --lang) LANG_CODE=${2:?language code, e.g. en}; shift 2 ;;
 esac
-[[ -f "$VAULT/.tnc-demo" ]] || { echo "No demo vault at $VAULT. Run demo/reset.sh first."; exit 1; }
+[[ -f "$VAULT/.tnc-demo" ]] || { echo "No demo vault at $VAULT. Run tools/demo/reset.sh first."; exit 1; }
 page_up() { curl -s "http://127.0.0.1:$PORT/json" | grep -q '"type": "page"'; }
 if ! running; then
   mkdir -p "$DATA"

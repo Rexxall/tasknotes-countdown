@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Screenshots of the open demo instance in light and dark: the Countdown base with the sidebar card.
-#   demo/shots.sh <output folder>
+#   tools/demo/shots.sh <output folder>
 set -euo pipefail
 DEMO=${0:A:h}
 OUT=${1:?output folder}

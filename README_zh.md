@@ -144,9 +144,9 @@ npm run lint    # Obsidian 社区目录规则，有警告就失败
 只装了 TaskNotes 和本插件的演示库，任务是编的，日期相对今天生成：
 
 ```bash
-demo/reset.sh            # 从零重建 ~/Obsidian/TaskNotes-Countdown-Demo
-demo/open.sh --lang zh   # 用单独的 Obsidian 实例打开（en、zh 或 ja）
-demo/shots.sh docs/screenshots
+tools/demo/reset.sh            # 从零重建 ~/Obsidian/TaskNotes-Countdown-Demo
+tools/demo/open.sh --lang zh   # 用单独的 Obsidian 实例打开（en、zh 或 ja）
+tools/demo/shots.sh docs/screenshots
 ```
 
 README 顶部的配图（`assets/readme/hero-*.png`）和演示动画（`assets/readme/demo-*.svg`）由仓库外的脚本生成，本仓库里没有重建它们的脚本。

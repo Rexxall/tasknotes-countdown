@@ -1,7 +1,10 @@
+import { resolve } from 'node:path';
 import tseslint from 'typescript-eslint';
 import obsidianmd from 'eslint-plugin-obsidianmd';
 import globals from 'globals';
 import { globalIgnores } from 'eslint/config';
+
+const root = resolve(import.meta.dirname, '..');
 
 // The community directory's review rules, with type information. Warnings fail the lint too (--max-warnings 0 below).
 export function config(tsconfig) {
@@ -10,8 +13,8 @@ export function config(tsconfig) {
 			languageOptions: {
 				globals: { ...globals.browser },
 				parserOptions: tsconfig
-					? { project: tsconfig, tsconfigRootDir: import.meta.dirname }
-					: { projectService: { allowDefaultProject: ['manifest.json'] }, tsconfigRootDir: import.meta.dirname },
+					? { project: tsconfig, tsconfigRootDir: root }
+					: { projectService: { allowDefaultProject: ['manifest.json'] }, tsconfigRootDir: root },
 			},
 			linterOptions: { reportUnusedDisableDirectives: 'error' },
 		},
@@ -24,7 +27,7 @@ export function config(tsconfig) {
 			},
 		},
 		// Same exclusions as the directory scanner.
-		globalIgnores(['node_modules', 'main.js', 'release', 'docs', 'tests', 'demo', '**/*.mjs', 'versions.json', 'tsconfig*.json']),
+		globalIgnores(['node_modules', 'main.js', 'release', 'docs', 'tests', 'tools', '**/*.mjs', 'versions.json', 'tsconfig*.json']),
 	);
 }
 
