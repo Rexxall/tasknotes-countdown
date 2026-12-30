@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.1
+
+- Only tasks that finish after their own due time are marked late. Work that waits for a late task is on time when its own date allows it, and as few tasks as possible end up late.
+- On the same day, a deadline with a time comes before those without one.
+- A repeating task with no round left holds nothing up.
+- An open step of a finished deadline stays listed, and a step moved to another folder opens at its new place.
+- A project link with a bare `%` no longer stops the refresh.
+- Settings that cannot be read are never overwritten: the file is copied first, and your settings come back when the file is whole again.
+- New bases and samples keep mapped property names that have spaces or signs in them.
+- The settings toggles of other plugins are no longer restyled.
+
 ## 0.6.0
 
 - **Open panels keep up with the clock.** The sidebar, the Countdown view and note blocks update when a figure on them changes, and only the blocks that changed are replaced. Work that has run out of time no longer says it is on time.
