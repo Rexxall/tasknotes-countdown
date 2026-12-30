@@ -1,6 +1,7 @@
 import { MarkdownRenderChild, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, apiVersion, debounce, getLanguage, normalizePath, type App, type EventRef, type SettingDefinitionItem } from 'obsidian';
 import type { CountdownBasesView } from './bases-view';
 import { VIEW_TYPE, createBasesView, viewOptions } from './bases-view';
+import { localDay, readDataFile, setAside } from './dataFile';
 import { countdownBase, isDone, nextTurn, parseBlock, parseDue, parseTagList, taskFilter } from './core';
 import { Strings, langFrom } from './i18n';
 import { TaskIndex, arrange, minutesWorkedToday, deadlineRoots, sidebarItems, type Arranged } from './model';
@@ -45,6 +46,8 @@ export default class TaskNotesCountdown extends Plugin {
 	readonly index = new TaskIndex(this.app);
 	readonly basesViews = new Set<CountdownBasesView>();
 	private blocks = new Set<CountdownBlock>();
+	/** data.json is there but could not be read: the defaults in memory must not replace it unseen. */
+	private dataUnreadable = false;
 	private statusEl: HTMLElement | null = null;
 	private connectedTo: TaskNotesApi | null = null;
 	private refs: Array<{ ref: EventRef; off: (ref: EventRef) => void }> = [];
@@ -492,13 +495,39 @@ export default class TaskNotesCountdown extends Plugin {
 	}
 
 	async loadSettings(): Promise<void> {
-		const raw = (await this.loadData()) as Partial<Settings> | null;
+		const read = await readDataFile(() => this.loadData(), false);
+		this.dataUnreadable = read.state === 'unreadable';
+		if (this.dataUnreadable) new Notice(this.strings().t('dataUnreadable'), 10_000);
+		this.useSettings(read.state === 'ok' ? read.data : null);
+	}
+
+	private useSettings(raw: Partial<Settings> | null): void {
 		this.settings = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
 		if (this.settings.look !== 'journal') this.settings.look = 'standard';
 	}
 
+	/** Copies an unreadable data.json aside before the first save over it. Returns false when nothing may be saved. */
+	private async mayOverwrite(): Promise<boolean> {
+		const { vault } = this.app;
+		const s = this.strings();
+		const found = await setAside(vault.adapter, this.manifest.dir ?? `${vault.configDir}/plugins/${this.manifest.id}`, localDay());
+		if (found.state === 'unreadable') {
+			new Notice(s.t('dataNotSaved'), 10_000);
+			return false;
+		}
+		this.dataUnreadable = false;
+		if (found.state === 'ok') {
+			// Whole again, for example once a sync has finished: what was saved comes back instead of being written over.
+			this.useSettings(found.data);
+			new Notice(s.t('dataBack'), 10_000);
+			return false;
+		}
+		if (found.state === 'aside' && found.backup) new Notice(`${s.t('dataCopied')} ${found.backup}`, 10_000);
+		return true;
+	}
+
 	async saveSettings(): Promise<void> {
-		await this.saveData(this.settings);
+		if (!this.dataUnreadable || await this.mayOverwrite()) await this.saveData(this.settings);
 		this.applyStatusBar();
 		this.redraw();
 	}
